@@ -1,0 +1,11 @@
+
+/x64/
+/vendor/
+/build/
+/.qtcreator/
+/.vs/
+/_deps/
+/src/x64/
+src/magdalene.vcxproj.user
+src/imgui.ini
+/__pycache__/
