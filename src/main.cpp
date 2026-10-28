@@ -1,8 +1,6 @@
 #include "Window.hpp"
 #include "Renderer.hpp"
 
-#include <fstream>
-
 std::string vertex() {
     std::string top_bottom = "8.0";
     return
