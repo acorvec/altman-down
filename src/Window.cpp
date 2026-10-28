@@ -32,6 +32,9 @@ namespace Magdalene {
                 nullptr
             );
         });
+        RunGLFWAction([&]() {
+            glfwMakeContextCurrent(_pointer);
+        });
     }
 
     Window::~Window() {
@@ -65,14 +68,15 @@ namespace Magdalene {
         // run a check to make sure that OnFrameEnd was called.
         if (!_has_called_on_frame_end) {
             wstring message = {
-                L"unable to confirm that Window::Update was called. "
-                L"program exit may be incomplete."
+                L"unable to confirm that Window::OnFrameEnd was called. "
+                L"update may be incomplete."
             };
             _logger->LogWarning(message);
         }
         #endif
 
         _size_cache = std::nullopt;
+        glfwSwapBuffers(_pointer);
         glfwPollEvents();
 
         #if COMPILE_CONFIG_DEBUG
@@ -87,7 +91,7 @@ namespace Magdalene {
         if (!_has_called_on_frame_begin) {
             wstring message = {
                 L"unable to confirm that Window::OnFrameBegin was called. "
-                L"program exit may be incomplete."
+                L"update may be incomplete."
             };
             _logger->LogWarning(message);
         }
@@ -104,6 +108,25 @@ namespace Magdalene {
         _has_called_on_frame_end = true;
         _has_called_on_frame_begin = false;
         #endif
+    }
+
+    Math::Size2i Window::GetSize() {
+        if (!_size_cache) {
+            UpdateSizeCache();
+        }
+        return *_size_cache;
+    }
+
+    void Window::UpdateSizeCache() {
+        Math::Size2i result = {};
+        RunGLFWAction([&, this]() {
+            glfwGetWindowSize(
+                _pointer,
+                &result.w,
+                &result.h
+            );
+        });
+        _size_cache = result;
     }
 
     void Window::RunGLFWAction(const Functions::Void& action) const {

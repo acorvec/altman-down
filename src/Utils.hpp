@@ -3,6 +3,10 @@
 #include <functional>
 #include <string>
 #include <optional>
+#include <cstdint>
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+#include <memory>
 
 #ifdef _DEBUG
 #define COMPILE_CONFIG_DEBUG _DEBUG
@@ -13,13 +17,16 @@
 namespace Magdalene {
     using std::string, std::wstring;
     using std::optional;
+    using std::unique_ptr;
+
+    struct ILogger;
 
     namespace Math {
         struct Vector2i {
             int x, y;
         };
         struct Vector2f {
-            float x, h;
+            float x, y;
         };
         struct Size2i {
             int w, h;
@@ -30,12 +37,37 @@ namespace Magdalene {
         struct Rect2f {
             float x, y, w, h;
         };
+        struct Colour4i {
+            uint8_t r, g, b, a;
+        };
+
+        bool CollideRectangles(Rect2i left, Rect2i right);
+        bool CollideRectangles(Rect2f left, Rect2f right);
     }
     namespace Strings {
         wstring StringToWideString(const string& value);
     }
     namespace Functions {
         typedef std::function<void()> Void;
+    }
+    namespace Assets {
+        struct Image {
+            unique_ptr<Math::Colour4i[]> pixels = nullptr;
+            Math::Size2i size;
+        };
+
+        optional<string> LoadText(const string& string_path, ILogger* logger);
+        optional<Image> LoadPNG(const string& path, ILogger* logger);
+    }
+    namespace OpenGLUtils {
+        GLuint GetUnsetHandleValue();
+
+        bool HandleIsSet(GLuint handle);
+        bool HandleIsUnset(GLuint handle);
+
+        void DeleteVAO(GLuint handle);
+        void DeleteVBO(GLuint handle);
+        void DeleteEBO(GLuint handle);
     }
 
     struct ILogger {

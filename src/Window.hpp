@@ -2,9 +2,9 @@
 
 #define GLFW_DLL
 
+#include <optional>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
-#include <optional>
 
 #include "Utils.hpp"
 
@@ -22,9 +22,8 @@ namespace Magdalene {
         void OnFrameBegin();
         void OnFrameEnd();
 
-        GLFWwindow* GetPointer();
         Math::Vector2i GetPosition() const;
-        Math::Size2i GetSize() const;
+        Math::Size2i GetSize();
 
         void SetPosition(const Math::Vector2i value);
         void SetSize(const Math::Size2i value);
@@ -48,13 +47,13 @@ namespace Magdalene {
 
         ILogger* _logger = nullptr;
         GLFWwindow* _pointer = nullptr;
-        optional<Math::Vector2i> _size_cache = std::nullopt;
+        optional<Math::Size2i> _size_cache = std::nullopt;
         Functions::Void _quit_function = {};
 
 #if COMPILE_CONFIG_DEBUG
         bool _has_called_on_program_exit = false;
         bool _has_called_on_frame_begin = false;
-        bool _has_called_on_frame_end = false;
+        bool _has_called_on_frame_end = true;
 #endif
     };
 }
