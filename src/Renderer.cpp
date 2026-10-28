@@ -408,7 +408,8 @@ namespace Magdalene {
         Math::Rect2f camera_rect,
         float z_axis,
         float alpha,
-        float secondary_alpha
+        float secondary_alpha,
+        float rotation
     ) {
         if (!Math::CollideRectangles(destination, camera_rect)) {
             return;
@@ -421,7 +422,8 @@ namespace Magdalene {
                 uv_coords,
                 z_axis,
                 alpha,
-                secondary_alpha
+                secondary_alpha,
+                rotation
             );
 
             auto first_surface = surfaces.at(0);
@@ -586,7 +588,8 @@ namespace Magdalene {
         Math::Rect2f uv_coordinates,
         float z_axis,
         float alpha,
-        float secondary_alpha
+        float secondary_alpha,
+        float rotation
     ) {
         const auto& dest = destination;
         const auto& uv = uv_coordinates;
@@ -597,7 +600,7 @@ namespace Magdalene {
         std::vector<Vertex> result = {};
         result.reserve(4);
 
-        std::array<float, 3> additional_data = {};
+        std::array<float, 2> additional_data = {};
 
         const Vertex negneg = {
             -HALF, -HALF,
@@ -605,6 +608,7 @@ namespace Magdalene {
             dest.w, dest.h,
             uv.x, uv.y, uv.w, uv.h,
             r, g, b, a,
+            rotation,
             additional_data
         };
         result.push_back(negneg);
@@ -747,8 +751,18 @@ namespace Magdalene {
                 (void*)offsetof(Vertex, r)
             );
         });
+        RunGLAction([&]() {
+            glVertexAttribPointer(
+                nextIndex++,
+                1,
+                GL_FLOAT,
+                GL_FALSE,
+                sizeof(Vertex),
+                (void*)offsetof(Vertex, rotation)
+            );
+        });
 
-        for (GLuint index = 0; index <= 4; index++) {
+        for (GLuint index = 0; index < nextIndex; index++) {
             RunGLAction([&]() {
                 glEnableVertexAttribArray(index);
             });

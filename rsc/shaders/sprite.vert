@@ -4,6 +4,7 @@ layout(location = 1) in vec3 aWorldOffset;
 layout(location = 2) in vec2 aSize;
 layout(location = 3) in vec4 aUV;
 layout(location = 4) in vec4 aColour;
+layout(location = 5) in float aRotation;
 uniform float uZoom;
 uniform vec2 uCameraPosition;
 uniform vec2 uWindowSize;
@@ -11,7 +12,13 @@ out vec2 vUV;
 out vec4 vColour;
 void main()
 {
-	vec3 pos3 = vec3(aPos, 0.0);
+    float cosA = cos(aRotation);
+    float sinA = sin(aRotation);
+    vec3 pos3 = vec3(
+      aPos.x * cosA - aPos.y * sinA,
+      aPos.x * sinA + aPos.y * cosA,
+      0
+   );
 	vec3 size3 = vec3(aSize, 1.0);
    vec3 zoom3 = vec3(uZoom, uZoom, 1.0);
    vec3 offsetFromCamera = vec3(
@@ -25,11 +32,7 @@ void main()
       offsetFromCamera.y / 8.0 * 2,
       offsetFromCamera.z
    );
-   vec3 realOffset = vec3(
-		posOffset.x, 
-		posOffset.y, 
-		-((posOffset.z / 2100.0) + 0.5)
-	);
+   vec3 realOffset = posOffset;
    vec3 realSize = vec3(
       size3.x / 8.0 * 2 / aspRat,
       size3.y / 8.0 * 2,

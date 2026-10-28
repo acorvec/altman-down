@@ -31,6 +31,9 @@ namespace Magdalene {
         struct Size2i {
             int w, h;
         };
+        struct Size2f {
+            float w, h;
+        };
         struct Rect2i {
             int x, y, w, h;
         };

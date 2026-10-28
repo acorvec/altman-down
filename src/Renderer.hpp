@@ -16,7 +16,8 @@ namespace Magdalene {
         float w, h;
         float ux, uy, uw, uh;
         float r, g, b, a;
-        std::array<float, 3> additional_data;
+        float rotation;
+        std::array<float, 2> additional_data;
         std::array<float, (128 - 72) / sizeof(float)> padding;
 
         Vertex GetWithPosition(Math::Vector2f position) const;
@@ -78,7 +79,8 @@ namespace Magdalene {
             Math::Rect2f camera_rect,
             float z_axis,
             float alpha,
-            float secondary_alpha
+            float secondary_alpha,
+            float rotation
         );
         void EndRendering();
 
@@ -125,7 +127,8 @@ namespace Magdalene {
             Math::Rect2f uv_coordinates,
             float z_axis,
             float alpha,
-            float secondary_alpha
+            float secondary_alpha,
+            float rotation
         );
 
         void CreateSurfaceVAO(SurfaceHandles& handles);
@@ -139,7 +142,6 @@ namespace Magdalene {
             const std::vector<Vertex>& vertices
         );
         void PointSurfaceVAOs(const SurfaceHandles& handles);
-        void PointSurfaceTextures(const SurfaceHandles& handles);
         void SendSurfaceDrawCommands(const std::vector<Surface*>& surfaces);
 
         ILogger* _logger = nullptr;
