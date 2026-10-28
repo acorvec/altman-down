@@ -95,6 +95,12 @@ if (NOT RapidJSON_FOUND)
 endif()
 include_directories(${RAPIDJSON_INCLUDE_DIRS})
 
+find_package(glm REQUIRED)
+if (NOT glm_FOUND)
+    message(FATAL_ERROR "glm not found.")
+endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm)
+
 if (NOT TARGET glfw)
     FetchContent_Declare(
 	    glfw
