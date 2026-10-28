@@ -14,32 +14,32 @@ namespace Magdalene {
 
     namespace Math {
         bool CollideRectangles(Rect2i left, Rect2i right) {
-            if (left.x + left.w < right.x) {
+            if (left.left_x + left.w < right.left_x) {
                 return false;
             }
-            if (left.x > right.x + right.w) {
+            if (left.left_x > right.left_x + right.w) {
                 return false;
             }
-            if (left.y + left.h < right.y) {
+            if (left.top_y + left.h < right.top_y) {
                 return false;
             }
-            if (left.y > right.y + right.h) {
+            if (left.top_y > right.top_y + right.h) {
                 return false;
             }
 
             return true;
         }
         bool CollideRectangles(Rect2f left, Rect2f right) {
-            if (left.x + left.w < right.x) {
+            if (left.left_x + left.w < right.left_x) {
                 return false;
             }
-            if (left.x > right.x + right.w) {
+            if (left.left_x > right.left_x + right.w) {
                 return false;
             }
-            if (left.y + left.h < right.y) {
+            if (left.top_y + left.h < right.top_y) {
                 return false;
             }
-            if (left.y > right.y + right.h) {
+            if (left.top_y > right.top_y + right.h) {
                 return false;
             }
 

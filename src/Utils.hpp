@@ -35,10 +35,10 @@ namespace Magdalene {
             float w, h;
         };
         struct Rect2i {
-            int x, y, w, h;
+            int left_x, top_y, w, h;
         };
         struct Rect2f {
-            float x, y, w, h;
+            float left_x, top_y, w, h;
         };
         struct Colour4i {
             uint8_t r, g, b, a;
