@@ -1,5 +1,7 @@
 #include "Renderer.hpp"
 
+#include <glm/gtc/type_ptr.hpp>
+
 namespace Magdalene {
     Vertex Vertex::GetWithPosition(Math::Vector2f position) const {
         auto result = *this;
@@ -23,46 +25,6 @@ namespace Magdalene {
             return _programs.at(id).program;
         }
         return OpenGLUtils::GetUnsetHandleValue();
-    }
-
-    void ShaderManager::SetFloatUniform(
-        size_t id,
-        string uniform_name,
-        float value
-    ) {
-        auto program = GetShaderProgram(id);
-        if (OpenGLUtils::HandleIsUnset(program)) {
-            string message = std::format(
-                "unable to set \"{}\" uniform of shader ID {}. "
-                "this shader ID has not been created yet.",
-                uniform_name,
-                id
-            );
-            _logger->LogWarning(message);
-            return;
-        }
-
-        _runGLAction([&]() {
-            glUseProgram(program);
-        });
-        GLint location = 0;
-        _runGLAction([&]() {
-            location = glGetUniformLocation(program, uniform_name.c_str());
-        });
-        if (location < 0) {
-            string message = std::format(
-                "unable to set \"{}\" uniform of shader ID {}: "
-                "this shader ID does not have a uniform named \"{}\".",
-                uniform_name,
-                id,
-                uniform_name
-            );
-            _logger->LogWarning(message);
-            return;
-        }
-        _runGLAction([&]() {
-            glUniform1f(location, value);
-        });
     }
 
     void ShaderManager::SetVector2fUniform(
@@ -142,6 +104,90 @@ namespace Magdalene {
         }
         _runGLAction([&]() {
             glUniform2f(location, value.w, value.h);
+        });
+    }
+
+    void ShaderManager::SetFloatUniform(
+        size_t id,
+        string uniform_name,
+        float value
+    ) {
+        auto program = GetShaderProgram(id);
+        if (OpenGLUtils::HandleIsUnset(program)) {
+            string message = std::format(
+                "unable to set \"{}\" uniform of shader ID {}. "
+                "this shader ID has not been created yet.",
+                uniform_name,
+                id
+            );
+            _logger->LogWarning(message);
+            return;
+        }
+
+        _runGLAction([&]() {
+            glUseProgram(program);
+        });
+        GLint location = 0;
+        _runGLAction([&]() {
+            location = glGetUniformLocation(program, uniform_name.c_str());
+        });
+        if (location < 0) {
+            string message = std::format(
+                "unable to set \"{}\" uniform of shader ID {}: "
+                "this shader ID does not have a uniform named \"{}\".",
+                uniform_name,
+                id,
+                uniform_name
+            );
+            _logger->LogWarning(message);
+            return;
+        }
+        _runGLAction([&]() {
+            glUniform1f(location, value);
+        });
+    }
+
+    void ShaderManager::SetMat4Uniform(
+        size_t id,
+        string uniform_name,
+        const glm::mat4& value
+    ) {
+        auto program = GetShaderProgram(id);
+        if (OpenGLUtils::HandleIsUnset(program)) {
+            string message = std::format(
+                "unable to set \"{}\" uniform of shader ID {}. "
+                "this shader ID has not been created yet.",
+                uniform_name,
+                id
+            );
+            _logger->LogWarning(message);
+            return;
+        }
+
+        _runGLAction([&]() {
+            glUseProgram(program);
+        });
+        GLint location = 0;
+        _runGLAction([&]() {
+            location = glGetUniformLocation(program, uniform_name.c_str());
+        });
+        if (location < 0) {
+            string message = std::format(
+                "unable to set \"{}\" uniform of shader ID {}: "
+                "this shader ID does not have a uniform named \"{}\".",
+                uniform_name,
+                id,
+                uniform_name
+            );
+            _logger->LogWarning(message);
+            return;
+        }
+        _runGLAction([&]() {
+            glUniformMatrix4fv(
+                location,
+                1, GL_FALSE,
+                glm::value_ptr(value)
+            );
         });
     }
 

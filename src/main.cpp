@@ -1,6 +1,9 @@
 #include "Window.hpp"
 #include "Renderer.hpp"
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
 int main() {
     bool is_running = true;
 
@@ -54,15 +57,24 @@ int main() {
         return 1;
     }
 
-    float rotation = 0;
+    float model_rotation = 0;
+    float view_rotation = 0;
+    Magdalene::Math::Vector2f camera_position = { 0, 0 };
+    Magdalene::Math::Size2f camera_size = { 8 * 16 / 9.0f, 8 };
 
     while (is_running) {
         window.OnFrameBegin();
         renderer.BeginRendering();
         renderer.Clear({ 0, 0, 0, 0xff });
 
-        Magdalene::Math::Vector2f camera_position = { 0, 0 };
-        Magdalene::Math::Size2f camera_size = { 8 * 16 / 9.0f, 8 };
+        model_rotation += 1 / 30.0f;
+        view_rotation -= 1 / 30.0f;
+
+        auto projection = [&]() {
+            auto window_size = window.GetSize();
+            float width = window_size.w / static_cast<float>(window_size.h);
+            return glm::ortho(-width, width, -1.0f, 1.0f, -1.0f, 1.0f);
+        }();
 
         Magdalene::Math::Rect2f camera_bounds = {
             camera_position.x - (camera_size.w / 2.0f),
@@ -70,24 +82,24 @@ int main() {
             camera_size.w,
             camera_size.h
         };
+        auto view = glm::mat4(1.0f);
+        view = glm::rotate(
+            view,
+            view_rotation,
+            glm::vec3(0.0f, 0.0f, 1.0f)
+        );
+        view = glm::translate(
+            view,
+            glm::vec3(camera_position.x, camera_position.y, 0.0f)
+        );
+        auto viewport_matrix = projection * view;
 
-        shader_manager->SetFloatUniform(
+        shader_manager->SetMat4Uniform(
             shader_program_id,
-            "uZoom",
-            1.0f
-        );
-        shader_manager->SetVector2fUniform(
-            shader_program_id,
-            "uCameraPosition",
-            { 0, 0 }
-        );
-        shader_manager->SetSize2iUniform(
-            shader_program_id,
-            "uWindowSize",
-            window.GetSize()
+            "uViewportMatrix",
+            viewport_matrix
         );
 
-        rotation += 1 / 30.0f;
         constexpr int W = 20, H = 20;
         for (int x = 0; x < W; x++) {
             for (int y = 0; y < H; y++) {
@@ -101,7 +113,7 @@ int main() {
                     { &brain_surface },
                     destination,
                     camera_bounds,
-                    0, 1, 1, rotation
+                    0, 1, 1, model_rotation
                 );
             }
         }

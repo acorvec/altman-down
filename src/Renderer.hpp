@@ -4,6 +4,7 @@
 #include <array>
 #include <vector>
 #include <map>
+#include <glm/glm.hpp>
 
 #include "Utils.hpp"
 #include "Window.hpp"
@@ -44,6 +45,11 @@ namespace Magdalene {
         void SetVector2fUniform(size_t id, string uniform_name, Math::Vector2f value);
         void SetSize2iUniform(size_t id, string uniform_name, Math::Size2i value);
         void SetFloatUniform(size_t id, string uniform_name, float value);
+        void SetMat4Uniform(
+            size_t id,
+            string uniform_name,
+            const glm::mat4& value
+        );
 
     private:
         std::map<size_t, ShaderProgram> _programs;
