@@ -458,7 +458,7 @@ namespace Magdalene {
         float rotation
     ) {
         if (!Math::CollideRectangles(destination, camera_rect)) {
-            return;
+            // return;
         }
         Math::Rect2f uv_coords = { 0, 0, 1, 1 };
 
