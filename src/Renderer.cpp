@@ -452,13 +452,18 @@ namespace Magdalene {
         const std::vector<Surface*>& surfaces,
         Math::Rect2f destination,
         Math::Rect2f camera_rect,
+        float camera_rotation,
         float z_axis,
         float alpha,
         float secondary_alpha,
         float rotation
     ) {
-        if (!Math::CollideRectangles(destination, camera_rect)) {
-            // return;
+        auto collision = Math::CollideRectangles(
+            destination, camera_rect,
+            -rotation, -camera_rotation
+        );
+        if (!collision) {
+            return;
         }
         Math::Rect2f uv_coords = { 0, 0, 1, 1 };
 
@@ -650,9 +655,9 @@ namespace Magdalene {
 
         const Vertex negneg = {
             -HALF, -HALF,
-            dest.x, dest.y, z_axis,
+            dest.left_x, dest.top_y, z_axis,
             dest.w, dest.h,
-            uv.x, uv.y, uv.w, uv.h,
+            uv.left_x, uv.top_y, uv.w, uv.h,
             r, g, b, a,
             rotation,
             additional_data

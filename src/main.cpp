@@ -113,6 +113,7 @@ int main() {
                     { &brain_surface },
                     destination,
                     camera_bounds,
+                    view_rotation,
                     0, 1, 1, model_rotation
                 );
             }

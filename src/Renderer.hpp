@@ -83,6 +83,7 @@ namespace Magdalene {
             const std::vector<Surface*>& surfaces,
             Math::Rect2f destination,
             Math::Rect2f camera_rect,
+            float camera_rotation,
             float z_axis,
             float alpha,
             float secondary_alpha,

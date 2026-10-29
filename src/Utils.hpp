@@ -27,6 +27,9 @@ namespace Magdalene {
         };
         struct Vector2f {
             float x, y;
+
+            Vector2f Rotate(float angle);
+            float Dot(Vector2f other);
         };
         struct Size2i {
             int w, h;
@@ -39,13 +42,24 @@ namespace Magdalene {
         };
         struct Rect2f {
             float left_x, top_y, w, h;
+
+            std::array<Vector2f, 4> GetCorners(float angle);
+            std::array<float, 2> ProjectCorners(Vector2f axis, float angle);
         };
         struct Colour4i {
             uint8_t r, g, b, a;
         };
 
+        bool RectangleIntervalsOverlap(
+            float min_a, float max_a,
+            float min_b, float max_b
+        );
         bool CollideRectangles(Rect2i left, Rect2i right);
         bool CollideRectangles(Rect2f left, Rect2f right);
+        bool CollideRectangles(
+            Rect2f a_rect, Rect2f b_rect,
+            float a_angle, float b_angle
+        );
     }
     namespace Strings {
         wstring StringToWideString(const string& value);

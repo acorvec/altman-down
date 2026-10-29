@@ -8,11 +8,64 @@
 #include <limits>
 #include <fstream>
 #include <sstream>
+#include <cmath>
 
 namespace Magdalene {
     namespace fs = boost::filesystem;
 
     namespace Math {
+        Vector2f Vector2f::Rotate(float angle) {
+            float c = cosf(angle), s = sinf(angle);
+            return { (x * c) - (y * s), (x * s) + (y * c) };
+        }
+
+        float Vector2f::Dot(Vector2f other) {
+            return (x * other.x) + (y * other.y);
+        }
+
+
+        std::array<Vector2f, 4> Rect2f::GetCorners(float angle) {
+            Vector2f center{ left_x + (w / 2.0f), top_y + (h / 2.0f) };
+
+            Vector2f half_right = Vector2f{ w / 2.0f, 0 }.Rotate(angle);
+            Vector2f half_bottom = Vector2f{ 0, h / 2.0f }.Rotate(angle);
+
+            return std::array<Vector2f, 4> {
+                Vector2f { center.x - half_right.x - half_bottom.x, center.y - half_right.y - half_bottom.y }, // Top-Left
+                Vector2f { center.x + half_right.x - half_bottom.x, center.y + half_right.y - half_bottom.y }, // Top-Right
+                Vector2f { center.x + half_right.x + half_bottom.x, center.y + half_right.y + half_bottom.y }, // Bottom-Right
+                Vector2f { center.x - half_right.x + half_bottom.x, center.y - half_right.y + half_bottom.y }  // Bottom-Left
+            };
+        }
+
+        std::array<float, 2> Rect2f::ProjectCorners(Vector2f axis, float angle) {
+            auto corners = GetCorners(angle);
+            float initial = corners[0].Dot(axis);
+            float min_val = initial, max_val = initial;
+
+            for (size_t index = 1; index < 4; index++) {
+                float projection = corners[index].Dot(axis);
+
+                min_val = std::min(min_val, projection);
+                max_val = std::max(max_val, projection);
+            }
+
+            return { min_val, max_val };
+        }
+
+
+        bool RectangleIntervalsOverlap(
+            float min_a, float max_a,
+            float min_b, float max_b
+        ) {
+            // get whether rectangle intervals overlap
+            // using the Separating Axis Theorem
+            if (max_a < min_b || max_b < min_a) {
+                return false;
+            }
+            return true;
+        }
+
         bool CollideRectangles(Rect2i left, Rect2i right) {
             if (left.left_x + left.w < right.left_x) {
                 return false;
@@ -43,6 +96,35 @@ namespace Magdalene {
                 return false;
             }
 
+            return true;
+        }
+
+        bool CollideRectangles(
+            Rect2f a_rect, Rect2f b_rect,
+            float a_angle, float b_angle
+        ) {
+            std::array<Vector2f, 4> axes = {
+                Vector2f{ 1, 0 }.Rotate(a_angle),
+                Vector2f{ 0, 1 }.Rotate(a_angle),
+                Vector2f{ 1, 0 }.Rotate(b_angle),
+                Vector2f{ 0, 1 }.Rotate(b_angle)
+            };
+
+            auto intervals_overlap = [](
+                float min_a, float max_a,
+                float min_b, float max_b
+            ) {
+                return (min_a <= max_b) && (min_b <= max_a);
+            };
+
+            for (size_t index = 0; index < 4; index++) {
+                auto [min_a, max_a] = a_rect.ProjectCorners(axes[index], a_angle);
+                auto [min_b, max_b] = b_rect.ProjectCorners(axes[index], b_angle);
+
+                if (!intervals_overlap(min_a, max_a, min_b, max_b)) {
+                    return false;
+                }
+            }
             return true;
         }
     }
