@@ -67,8 +67,8 @@ int main() {
         renderer.BeginRendering();
         renderer.Clear({ 0, 0, 0, 0xff });
 
-        model_rotation += 1 / 30.0f;
-        view_rotation -= 1 / 30.0f;
+        model_rotation += 1 / 300.0f;
+        view_rotation -= 1 / 300.0f;
 
         auto projection = [&]() {
             auto window_size = window.GetSize();

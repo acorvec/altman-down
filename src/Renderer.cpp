@@ -655,7 +655,9 @@ namespace Magdalene {
 
         const Vertex negneg = {
             -HALF, -HALF,
-            dest.left_x, dest.top_y, z_axis,
+            dest.left_x + (dest.w / 2.0f),
+            dest.top_y + (dest.h / 2.0f),
+            z_axis,
             dest.w, dest.h,
             uv.left_x, uv.top_y, uv.w, uv.h,
             r, g, b, a,

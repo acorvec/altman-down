@@ -28,13 +28,13 @@ namespace Magdalene {
             Vector2f center{ left_x + (w / 2.0f), top_y + (h / 2.0f) };
 
             Vector2f half_right = Vector2f{ w / 2.0f, 0 }.Rotate(angle);
-            Vector2f half_bottom = Vector2f{ 0, h / 2.0f }.Rotate(angle);
+            Vector2f half_top = Vector2f{ 0, h / 2.0f }.Rotate(angle);
 
             return std::array<Vector2f, 4> {
-                Vector2f { center.x - half_right.x - half_bottom.x, center.y - half_right.y - half_bottom.y }, // Top-Left
-                Vector2f { center.x + half_right.x - half_bottom.x, center.y + half_right.y - half_bottom.y }, // Top-Right
-                Vector2f { center.x + half_right.x + half_bottom.x, center.y + half_right.y + half_bottom.y }, // Bottom-Right
-                Vector2f { center.x - half_right.x + half_bottom.x, center.y - half_right.y + half_bottom.y }  // Bottom-Left
+                Vector2f { center.x - half_right.x - half_top.x, center.y - half_right.y - half_top.y }, // Top-Left
+                Vector2f { center.x + half_right.x - half_top.x, center.y + half_right.y - half_top.y }, // Top-Right
+                Vector2f { center.x + half_right.x + half_top.x, center.y + half_right.y + half_top.y }, // Bottom-Right
+                Vector2f { center.x - half_right.x + half_top.x, center.y - half_right.y + half_top.y }  // Bottom-Left
             };
         }
 
