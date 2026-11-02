@@ -22,8 +22,14 @@ namespace Magdalene {
     struct ILogger;
 
     namespace Math {
+        struct Vector2f;
+        struct Size2f;
+        struct Rect2f;
+
         struct Vector2i {
             int x, y;
+
+            Vector2f ToVector2f() const;
         };
         struct Vector2f {
             float x, y;
@@ -33,12 +39,16 @@ namespace Magdalene {
         };
         struct Size2i {
             int w, h;
+
+            Size2f ToSize2f() const;
         };
         struct Size2f {
             float w, h;
         };
         struct Rect2i {
             int left_x, top_y, w, h;
+
+            Rect2f ToRect2f() const;
         };
         struct Rect2f {
             float left_x, top_y, w, h;

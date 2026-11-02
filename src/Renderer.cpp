@@ -449,7 +449,7 @@ namespace Magdalene {
     }
 
     void Renderer::DrawSurface(
-        const std::vector<Surface*>& surfaces,
+        const std::vector<ReferentialSurface*>& surfaces,
         Math::Rect2f destination,
         Math::Rect2f camera_rect,
         float camera_rotation,
@@ -465,7 +465,8 @@ namespace Magdalene {
         if (!collision) {
             return;
         }
-        Math::Rect2f uv_coords = { 0, 0, 1, 1 };
+        auto first_surface = surfaces.at(0);
+        auto uv_coords = first_surface->CalculateUVCoordinates();
 
         auto draw_without_texture_atlas = [&]() {
             auto vertices = CalculateVertices(
@@ -477,9 +478,9 @@ namespace Magdalene {
                 rotation
             );
 
-            auto first_surface = surfaces.at(0);
             SurfaceHandles new_handles;
-            auto old_handles = first_surface->GetHandles();
+            auto main_surface = first_surface->GetMainSurface();
+            auto old_handles = main_surface->GetHandles();
             if (old_handles) {
                 new_handles = *old_handles;
             }
@@ -489,7 +490,7 @@ namespace Magdalene {
                 CreateSurfaceEBO(new_handles);
 
                 PointSurfaceVAOs(new_handles);
-                first_surface->SetHandles(new_handles);
+                main_surface->SetHandles(new_handles);
             }
             UpdateSurfaceVertices(new_handles, vertices);
             SendSurfaceDrawCommands(surfaces);
@@ -829,7 +830,7 @@ namespace Magdalene {
         });
     }
 
-    void Renderer::SendSurfaceDrawCommands(const std::vector<Surface*>& surfaces) {
+    void Renderer::SendSurfaceDrawCommands(const std::vector<ReferentialSurface*>& surfaces) {
         if (surfaces.size() == 0) {
             string message = {
                 "draw commands cannot be sent without at least one surface."
@@ -839,7 +840,9 @@ namespace Magdalene {
         }
 
         auto first_surface = surfaces.at(0);
-        auto handles = first_surface->GetHandles();
+        auto main_surface = first_surface->GetMainSurface();
+
+        auto handles = main_surface->GetHandles();
         if (!handles) {
             string message = {
                 "unable to get a surface's handles "
@@ -875,7 +878,9 @@ namespace Magdalene {
 
         for (size_t index = 0; index < surfaces.size(); index++) {
             auto surface = surfaces.at(index);
-            GLuint texture = surface->GetTexture();
+            auto main_surface = surface->GetMainSurface();
+            GLuint texture = main_surface->GetTexture();
+
             RunGLAction([&]() {
                 glActiveTexture(GL_TEXTURE0 + index);
             });

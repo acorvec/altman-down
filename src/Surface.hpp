@@ -80,4 +80,19 @@ namespace Magdalene {
         bool _is_permanently_unpacked = false;
         bool _texture_regen_required = true;
     };
+
+    struct ReferentialSurface {
+        ReferentialSurface(Surface* main_surface, Math::Rect2i crop);
+        ReferentialSurface(Surface* main_surface);
+
+        Surface* GetMainSurface();
+        Math::Rect2i GetCrop() const;
+        Math::Size2i GetSize() const;
+
+        Math::Rect2f CalculateUVCoordinates() const;
+
+    private:
+        Surface* _main_surface;
+        Math::Rect2i _crop;
+    };
 }

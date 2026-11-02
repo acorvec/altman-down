@@ -48,14 +48,18 @@ int main() {
         return 1;
     }
 
-    auto brain_surface = Magdalene::Surface(
-        "../../rsc/png/brain1.png",
+    auto battle_surface = Magdalene::Surface(
+        "../../rsc/png/characters/battle/battle.png",
         &renderer,
         &logger
     );
-    if (brain_surface.CreationFailed()) {
+    if (battle_surface.CreationFailed()) {
         return 1;
     }
+    auto ref_surface = Magdalene::ReferentialSurface(
+        &battle_surface,
+        { 0, 0, 64, 64 }
+    );
 
     float model_rotation = 0;
     float view_rotation = 0;
@@ -110,7 +114,7 @@ int main() {
                     1, 1
                 };
                 renderer.DrawSurface(
-                    { &brain_surface },
+                    { &ref_surface },
                     destination,
                     camera_bounds,
                     view_rotation,

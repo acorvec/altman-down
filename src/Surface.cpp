@@ -58,6 +58,10 @@ namespace Magdalene {
         return _creation_failed;
     }
 
+    Math::Size2i Surface::GetSize() const {
+        return _size;
+    }
+
     optional<SurfaceHandles> Surface::GetHandles() const {
         return _handles;
     }
@@ -77,5 +81,50 @@ namespace Magdalene {
         DestroyTextureIfNeeded();
         _texture = _renderer->CreateTexture(_size, _pixels.get());
         _texture_regen_required = false;
+    }
+
+
+    ReferentialSurface::ReferentialSurface(
+        Surface* main_surface,
+        Math::Rect2i crop
+    ) :
+        _main_surface(main_surface),
+        _crop(crop)
+    {
+
+    }
+
+    ReferentialSurface::ReferentialSurface(Surface* main_surface) :
+        _main_surface(main_surface),
+        _crop(0, 0, main_surface->GetSize().w, main_surface->GetSize().h)
+    {
+
+    }
+
+    Surface* ReferentialSurface::GetMainSurface() {
+        return _main_surface;
+    }
+
+    Math::Rect2i ReferentialSurface::GetCrop() const {
+        return _crop;
+    }
+
+    Math::Size2i ReferentialSurface::GetSize() const {
+        return { _crop.w, _crop.h };
+    }
+
+    Math::Rect2f ReferentialSurface::CalculateUVCoordinates() const {
+        auto texture_size = [this]() {
+            return _main_surface->GetSize();
+        }().ToSize2f();
+        auto relative_crop = [this]() {
+            return _crop;
+        }().ToRect2f();
+        return {
+            relative_crop.left_x / texture_size.w,
+            relative_crop.top_y / texture_size.h,
+            relative_crop.w / texture_size.w,
+            relative_crop.h / texture_size.h
+        };
     }
 }

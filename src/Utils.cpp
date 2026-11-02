@@ -14,6 +14,11 @@ namespace Magdalene {
     namespace fs = boost::filesystem;
 
     namespace Math {
+        Vector2f Vector2i::ToVector2f() const {
+            return { static_cast<float>(x), static_cast<float>(y) };
+        }
+
+
         Vector2f Vector2f::Rotate(float angle) {
             float c = cosf(angle), s = sinf(angle);
             return { (x * c) - (y * s), (x * s) + (y * c) };
@@ -21,6 +26,19 @@ namespace Magdalene {
 
         float Vector2f::Dot(Vector2f other) {
             return (x * other.x) + (y * other.y);
+        }
+
+
+        Size2f Size2i::ToSize2f() const {
+            return { static_cast<float>(w), static_cast<float>(h) };
+        }
+
+
+        Rect2f Rect2i::ToRect2f() const {
+            return {
+                static_cast<float>(left_x), static_cast<float>(top_y),
+                static_cast<float>(w), static_cast<float>(h)
+            };
         }
 
 

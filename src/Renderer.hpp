@@ -80,7 +80,7 @@ namespace Magdalene {
         void StartDrawingOpaques();
         void StartDrawingTransparents();
         void DrawSurface(
-            const std::vector<Surface*>& surfaces,
+            const std::vector<ReferentialSurface*>& surfaces,
             Math::Rect2f destination,
             Math::Rect2f camera_rect,
             float camera_rotation,
@@ -149,7 +149,7 @@ namespace Magdalene {
             const std::vector<Vertex>& vertices
         );
         void PointSurfaceVAOs(const SurfaceHandles& handles);
-        void SendSurfaceDrawCommands(const std::vector<Surface*>& surfaces);
+        void SendSurfaceDrawCommands(const std::vector<ReferentialSurface*>& surfaces);
 
         ILogger* _logger = nullptr;
         Window* _window = nullptr;
