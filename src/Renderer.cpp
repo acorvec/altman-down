@@ -927,9 +927,11 @@ namespace Magdalene {
     Renderer::Renderer(Window* window, ILogger* logger) :
         _window(window),
         _logger(logger),
-        _shader_manager([&](const Functions::Void& action) {
-            RunGLAction(action);
-        }, _logger),
+        _shader_manager(std::make_unique<ShaderManager>(
+            [&](const Functions::Void& action) {
+                RunGLAction(action);
+            }, _logger)
+        ),
         _render_context_manager(std::make_unique<RenderContextManager>(
             _logger,
             [&](const Functions::Void& action) {
@@ -999,7 +1001,7 @@ namespace Magdalene {
     }
 
     void Renderer::OnProgramReset() {
-        _shader_manager.CleanUp();
+        _shader_manager->CleanUp();
         _render_context_manager->CleanUp();
     }
 
@@ -1133,7 +1135,7 @@ namespace Magdalene {
             SendSurfaceDrawCommands(surfaces);
         };
 
-        auto shader_program = _shader_manager.GetShaderProgram(0);
+        auto shader_program = _shader_manager->GetShaderProgram(0);
         auto render_context = RenderContext {
             opacity_mode,
             surfaces,
@@ -1273,7 +1275,7 @@ namespace Magdalene {
     }
 
     ShaderManager* Renderer::GetShaderManager() {
-        return &_shader_manager;
+        return _shader_manager.get();
     }
 
     void Renderer::RunGLAction(const Functions::Void& action) {
@@ -1557,7 +1559,7 @@ namespace Magdalene {
         });
 
         size_t shader_program_id = 0;
-        GLuint shader_program = _shader_manager.GetShaderProgram(shader_program_id);
+        GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
         if (OpenGLUtils::HandleIsUnset(shader_program)) {
             string message = std::format(
                 "unable to get shader program with id {}.",

@@ -323,7 +323,7 @@ namespace Magdalene {
         ILogger* _logger = nullptr;
         Window* _window = nullptr;
         unique_ptr<RenderContextManager> _render_context_manager = nullptr;
-        ShaderManager _shader_manager;
+        unique_ptr<ShaderManager> _shader_manager = nullptr;
         OpacityMode _opacity_mode;
         bool _has_called_on_program_exit = false;
         bool _has_called_begin_rendering = false;
