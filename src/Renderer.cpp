@@ -532,6 +532,13 @@ namespace Magdalene {
         });
 
 #if COMPILE_CONFIG_DEBUG
+        if (!glIsBuffer(_handle)) {
+            string message = {
+                "InstanceVBO::_handle is not an OpenGL buffer. Has it been deleted?"
+            };
+            _logger->LogWarning(message);
+            return 0;
+        }
         {
         GLint size = 0;
         glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &size);
@@ -545,12 +552,7 @@ namespace Magdalene {
                 required_size - size
             );
             _logger->LogWarning(message);
-        }
-        if (!glIsBuffer(_handle)) {
-            string message = {
-                "InstanceVBO::_handle is not an OpenGL buffer. Has it been deleted?"
-            };
-            _logger->LogWarning(message);
+            return 0;
         }
         }
 #endif
