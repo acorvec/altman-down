@@ -394,6 +394,9 @@ namespace Magdalene {
         if (other.opacity_mode != this->opacity_mode) {
             return false;
         }
+        if (other.shader_program != this->shader_program) {
+            return false;
+        }
 
         auto min_size = std::min<size_t>(other.surfaces.size(), this->surfaces.size());
         for (size_t index = 0; index < min_size; index++) {
@@ -1031,6 +1034,7 @@ namespace Magdalene {
     void Renderer::DrawSurface(
         const std::vector<ReferentialSurface*>& surfaces,
         OpacityMode opacity_mode,
+        size_t shader_program_id,
         Math::Rect2f destination,
         Math::Rect2f camera_rect,
         float camera_rotation,
@@ -1059,7 +1063,7 @@ namespace Magdalene {
         auto first_surface = surfaces.at(0);
         auto uv_coords = first_surface->CalculateUVCoordinates();
 
-        auto draw_with_render_context = [&](
+        auto draw_with_instancing = [&](
             const RenderContext& render_context,
             InstanceHandles* instance_handles
         ) {
@@ -1107,7 +1111,7 @@ namespace Magdalene {
             instance_vbo->QueueInstance(instance_data);
         };
 
-        auto draw_without_render_context = [&]() {
+        auto draw_without_instancing = [&](const RenderContext& render_context) {
             auto vertices = CalculateVertices(
                 destination,
                 uv_coords,
@@ -1132,10 +1136,14 @@ namespace Magdalene {
                 main_surface->SetHandles(new_handles);
             }
             UpdateSurfaceVertices(new_handles, vertices);
-            SendSurfaceDrawCommands(surfaces);
+            SendSurfaceDrawCommands(
+                surfaces,
+                render_context.opacity_mode,
+                render_context.shader_program
+            );
         };
 
-        auto shader_program = _shader_manager->GetShaderProgram(0);
+        GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
         auto render_context = RenderContext {
             opacity_mode,
             surfaces,
@@ -1144,10 +1152,10 @@ namespace Magdalene {
         auto instance_handles = _render_context_manager->Fetch(render_context);
 
         if (instance_handles) {
-            draw_with_render_context(render_context, instance_handles);
+            draw_with_instancing(render_context, instance_handles);
         }
         else {
-            draw_without_render_context();
+            draw_without_instancing(render_context);
         }
     }
 
@@ -1526,7 +1534,11 @@ namespace Magdalene {
         });
     }
 
-    void Renderer::SendSurfaceDrawCommands(const std::vector<ReferentialSurface*>& surfaces) {
+    void Renderer::SendSurfaceDrawCommands(
+        const std::vector<ReferentialSurface*>& surfaces,
+        OpacityMode opacity_mode,
+        GLuint shader_program
+    ) {
         if (surfaces.size() == 0) {
             string message = {
                 "draw commands cannot be sent without at least one surface."
@@ -1548,6 +1560,21 @@ namespace Magdalene {
             return;
         }
 
+        if (opacity_mode == OpacityMode::Transparent) {
+            // StartDrawingTransparents();
+        }
+        else if (opacity_mode == OpacityMode::Opaque) {
+            // StartDrawingOpaques();
+        }
+        else {
+            string message = {
+                "Unable to draw surface: "
+                "Invalid enum value for OpacityMode argument."
+            };
+            _logger->LogWarning(message);
+            return;
+        }
+
         RunGLAction([&]() {
             glBindVertexArray(handles->vao);
         });
@@ -1558,16 +1585,6 @@ namespace Magdalene {
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, handles->ebo);
         });
 
-        size_t shader_program_id = 0;
-        GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
-        if (OpenGLUtils::HandleIsUnset(shader_program)) {
-            string message = std::format(
-                "unable to get shader program with id {}.",
-                shader_program_id
-            );
-            _logger->LogError(message);
-            return;
-        }
         RunGLAction([&]() {
             glUseProgram(shader_program);
         });

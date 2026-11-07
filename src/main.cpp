@@ -153,6 +153,7 @@ int main() {
                 renderer.DrawSurface(
                     { &ref_surface },
                     Magdalene::OpacityMode::Transparent,
+                    shader_program_id,
                     destination,
                     camera_bounds,
                     view_rotation,

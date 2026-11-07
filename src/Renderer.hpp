@@ -170,7 +170,10 @@ namespace std {
     struct hash<Magdalene::RenderContext> {
         size_t operator()(const Magdalene::RenderContext& render_context) const noexcept {
             auto result = std::hash<Magdalene::OpacityMode>{}(render_context.opacity_mode);
-
+            {
+            auto other_hash = std::hash<GLuint>{}(render_context.shader_program);
+            result = CombineHash(result, other_hash);
+            }
             for (auto surface: render_context.surfaces) {
                 auto other_hash = std::hash<Magdalene::ReferentialSurface*>{}(surface);
                 result = CombineHash(result, other_hash);
@@ -250,6 +253,7 @@ namespace Magdalene {
         void DrawSurface(
             const std::vector<ReferentialSurface*>& surfaces,
             OpacityMode opacity_mode,
+            size_t shader_program_id,
             Math::Rect2f destination,
             Math::Rect2f camera_rect,
             float camera_rotation,
@@ -316,7 +320,11 @@ namespace Magdalene {
             const std::vector<Vertex>& vertices
         );
         void PointSurfaceVAOs(const SurfaceHandles& handles);
-        void SendSurfaceDrawCommands(const std::vector<ReferentialSurface*>& surfaces);
+        void SendSurfaceDrawCommands(
+            const std::vector<ReferentialSurface*>& surfaces,
+            OpacityMode opacity_mode,
+            GLuint shader_program
+        );
 
         void SendInstancedDrawCommands(OpacityMode opacity_mode);
         void SendInstancedDrawCommands(
