@@ -205,6 +205,11 @@ namespace Magdalene {
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action;
         std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures;
+        // we keep an unordered_map here because of memory lifetime.
+        // std::flat_map would not work, as the Renderer object may instantiate
+        // another InstanceHandles object upon finding a brand new RenderContext.
+        // this would potentially invalidate pointers and iterators if we were
+        // using std::flat_map, and it could be a silent failure for some time.
         std::unordered_map<RenderContext, InstanceHandles> _map = {};
         bool _has_run_cleanup = false;
     };
