@@ -69,7 +69,7 @@ namespace Magdalene {
         );
 
     private:
-        std::map<size_t, ShaderProgram> _programs;
+        std::unordered_map<size_t, ShaderProgram> _programs;
         ILogger* _logger;
         std::function<void(const Functions::Void&)> _run_gl_action;
     };
