@@ -504,10 +504,10 @@ namespace Magdalene {
         _instances.reserve(_current_size);
     }
     void InstanceVBO::QueueInstance(const InstanceData& instance) {
-        if (_instances.size() >= _current_size - 1) {
+        _instances.push_back(instance);
+        if (_instances.size() >= _current_size) {
             Reallocate();
         }
-        _instances.push_back(instance);
     }
     size_t InstanceVBO::UploadInstances(BaseHandles* base_handles) {
         // return value: the amount of instances that were actually uploaded
@@ -520,16 +520,30 @@ namespace Magdalene {
         _run_gl_action([this]() {
             glBindBuffer(GL_ARRAY_BUFFER, _handle);
         });
+        size_t required_size = _instances.size() * sizeof(InstanceData);
+
+        _run_gl_action([&]() {
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                required_size,
+                nullptr,
+                GL_DYNAMIC_DRAW
+            );
+        });
 
 #if COMPILE_CONFIG_DEBUG
         {
         GLint size = 0;
         glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &size);
-        if (size < _instances.size() * sizeof(InstanceData)) {
-            string message = {
-                "InstanceVBO::_handle's size is less "
-                "than the required size. Did it get resized?"
-            };
+        if (size < required_size) {
+            auto message = std::format(
+                "InstanceVBO::_handle's size {} is less "
+                "than the required size {}. Did it get resized? "
+                "Size difference is {}.",
+                size,
+                required_size,
+                required_size - size
+            );
             _logger->LogWarning(message);
         }
         if (!glIsBuffer(_handle)) {
@@ -541,18 +555,10 @@ namespace Magdalene {
         }
 #endif
 
-        _run_gl_action([this]() {
-            glBufferData(
-                GL_ARRAY_BUFFER,
-                _instances.size() * sizeof(InstanceData),
-                nullptr,
-                GL_DYNAMIC_DRAW
-            );
-        });
-        _run_gl_action([this]() {
+        _run_gl_action([&, this]() {
             glBufferSubData(
                 GL_ARRAY_BUFFER,
-                0, _instances.size() * sizeof(InstanceData),
+                0, required_size,
                 _instances.data()
             );
         });
@@ -627,6 +633,16 @@ namespace Magdalene {
         _run_gl_action([&]() {
             glDeleteBuffers(1, &_handle);
         });
+#if COMPILE_CONFIG_DEBUG
+        {
+        auto message = std::format(
+            "Resized InstanceVBO::_handle from size {} to {}.",
+            _current_size,
+            new_size_i
+        );
+        _logger->LogInfo(message);
+        }
+#endif
         _current_size = new_size_i;
         _handle = new_handle;
         _needs_pointing = true;
