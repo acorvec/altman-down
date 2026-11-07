@@ -11,6 +11,29 @@ namespace Magdalene {
     }
 
 
+    void ShaderProgram::CleanUp(const std::function<void(const Functions::Void&)>& run_gl_action) {
+        run_gl_action([&]() {
+            glDetachShader(program, vertex);
+        });
+        run_gl_action([&]() {
+            glDetachShader(program, fragment);
+        });
+        run_gl_action([&]() {
+            glDeleteShader(vertex);
+        });
+        run_gl_action([&]() {
+            glDeleteShader(fragment);
+        });
+        run_gl_action([&]() {
+            glDeleteProgram(program);
+        });
+
+        program = OpenGLUtils::GetUnsetHandleValue();
+        vertex = OpenGLUtils::GetUnsetHandleValue();
+        fragment = OpenGLUtils::GetUnsetHandleValue();
+    }
+
+
     ShaderManager::ShaderManager(
         const std::function<void(const Functions::Void&)>& run_gl_action,
         ILogger* logger
@@ -25,6 +48,17 @@ namespace Magdalene {
             return _programs.at(id).program;
         }
         return OpenGLUtils::GetUnsetHandleValue();
+    }
+
+    void ShaderManager::CleanUp() {
+        _run_gl_action([]() {
+            glUseProgram(0);
+        });
+        for (auto& pair : _programs) {
+            ShaderProgram& program = pair.second;
+            program.CleanUp(_run_gl_action);
+        }
+        _programs.clear();
     }
 
     void ShaderManager::SetVector2fUniform(
@@ -820,6 +854,33 @@ namespace Magdalene {
 
     }
 
+    RenderContextManager::~RenderContextManager() {
+        if (!_has_run_cleanup) {
+            string message = {
+                "RenderContextManager::CleanUp() function was not called."
+            };
+            _logger->LogWarning(message);
+        }
+    }
+
+    void RenderContextManager::CleanUp() {
+        if (_has_run_cleanup) {
+            string message = {
+                "Tried to run RenderContextManager::CleanUp() twice."
+            };
+            _logger->LogWarning(message);
+            return;
+        }
+
+        for (auto& iter : _map) {
+            iter.second.transparent_base_handles->CleanUp();
+            iter.second.opaque_base_handles->CleanUp();
+            iter.second.transparent_instance_vbo->CleanUp();
+            iter.second.opaque_instance_vbo->CleanUp();
+        }
+
+        _has_run_cleanup = true;
+    }
     const std::unordered_map<RenderContext, InstanceHandles>* RenderContextManager::GetMap() const{
         return &_map;
     }
@@ -938,7 +999,8 @@ namespace Magdalene {
     }
 
     void Renderer::OnProgramReset() {
-
+        _shader_manager.CleanUp();
+        _render_context_manager->CleanUp();
     }
 
     void Renderer::BeginRendering() {

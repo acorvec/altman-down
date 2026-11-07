@@ -41,6 +41,8 @@ namespace Magdalene {
     struct ShaderProgram {
         GLuint vertex, fragment;
         GLuint program;
+
+        void CleanUp(const std::function<void(const Functions::Void&)>& run_gl_action);
     };
 
     struct ShaderManager {
@@ -55,6 +57,7 @@ namespace Magdalene {
             const string& fragment_code
         );
         GLuint GetShaderProgram(size_t id);
+        void CleanUp();
 
         void SetVector2fUniform(size_t id, string uniform_name, Math::Vector2f value);
         void SetSize2iUniform(size_t id, string uniform_name, Math::Size2i value);
@@ -192,15 +195,18 @@ namespace Magdalene {
             const std::function<void(const Functions::Void&)>& run_gl_action,
             const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
         );
+        ~RenderContextManager();
 
         const std::unordered_map<RenderContext, InstanceHandles>* GetMap() const;
         InstanceHandles* Fetch(const RenderContext& render_context);
+        void CleanUp();
 
     private:
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action;
         std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures;
         std::unordered_map<RenderContext, InstanceHandles> _map = {};
+        bool _has_run_cleanup = false;
     };
 
     struct Renderer {
