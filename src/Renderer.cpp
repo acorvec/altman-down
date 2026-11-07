@@ -1030,9 +1030,9 @@ namespace Magdalene {
 
     void Renderer::DrawSurface(
         const std::vector<ReferentialSurface*>& surfaces,
+        OpacityMode opacity_mode,
         Math::Rect2f destination,
         Math::Rect2f camera_rect,
-        OpacityMode opacity_mode,
         float camera_rotation,
         float z_axis,
         float alpha,

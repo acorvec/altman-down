@@ -152,9 +152,9 @@ int main() {
                 auto& ref_surface = battle_surfaces[surface_index];
                 renderer.DrawSurface(
                     { &ref_surface },
+                    Magdalene::OpacityMode::Transparent,
                     destination,
                     camera_bounds,
-                    Magdalene::OpacityMode::Transparent,
                     view_rotation,
                     0, 1, 1, model_rotation
                 );
