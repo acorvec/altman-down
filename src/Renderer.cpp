@@ -520,12 +520,14 @@ namespace Magdalene {
         _run_gl_action([this]() {
             glBindBuffer(GL_ARRAY_BUFFER, _handle);
         });
+
         size_t required_size = _instances.size() * sizeof(InstanceData);
+        size_t safe_size = _current_size * sizeof(InstanceData);
 
         _run_gl_action([&]() {
             glBufferData(
                 GL_ARRAY_BUFFER,
-                required_size,
+                safe_size,
                 nullptr,
                 GL_DYNAMIC_DRAW
             );
@@ -615,14 +617,10 @@ namespace Magdalene {
     }
 
     void InstanceVBO::Reallocate() {
-        GLuint new_handle = 0;
-        _run_gl_action([&]() {
-            glGenBuffers(1, &new_handle);
-        });
         const float new_size = static_cast<float>(_current_size) * STEP;
         const auto new_size_i = static_cast<size_t>(new_size);
         _run_gl_action([&]() {
-            glBindBuffer(GL_ARRAY_BUFFER, new_handle);
+            glBindBuffer(GL_ARRAY_BUFFER, _handle);
         });
         _run_gl_action([&]() {
             glBufferData(
@@ -631,9 +629,6 @@ namespace Magdalene {
                 nullptr,
                 GL_DYNAMIC_DRAW
             );
-        });
-        _run_gl_action([&]() {
-            glDeleteBuffers(1, &_handle);
         });
 #if COMPILE_CONFIG_DEBUG
         {
@@ -646,7 +641,6 @@ namespace Magdalene {
         }
 #endif
         _current_size = new_size_i;
-        _handle = new_handle;
         _needs_pointing = true;
     }
 
