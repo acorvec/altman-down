@@ -301,6 +301,19 @@ namespace Magdalene {
         bool HandleIsUnset(GLuint handle) {
             return handle == GetUnsetHandleValue();
         }
+
+        void DeleteVAO(GLuint handle) {
+            glBindVertexArray(0);
+            glDeleteVertexArrays(1, &handle);
+        }
+        void DeleteVBO(GLuint handle) {
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            glDeleteBuffers(1, &handle);
+        }
+        void DeleteEBO(GLuint handle) {
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+            glDeleteBuffers(1, &handle);
+        }
     }
 
     void ILogger::LogInfo(const string& message) {

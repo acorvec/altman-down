@@ -11,6 +11,12 @@
 #include "Surface.hpp"
 
 namespace Magdalene {
+    enum class OpacityMode {
+        Invalid = 0,
+        Transparent,
+        Opaque
+    };
+
     struct Vertex {
         float x, y;
         float ox, oy, oz;
@@ -24,6 +30,14 @@ namespace Magdalene {
         Vertex GetWithPosition(Math::Vector2f position) const;
     };
 
+    struct InstanceData {
+        float ox, oy, oz;
+        float w, h;
+        float ux, uy, uw, uh;
+        float r, g, b, a;
+        std::array<float, (64 - 52) / sizeof(float)> additionalData;
+    };
+
     struct ShaderProgram {
         GLuint vertex, fragment;
         GLuint program;
@@ -31,7 +45,7 @@ namespace Magdalene {
 
     struct ShaderManager {
         ShaderManager(
-            const std::function<void(const Functions::Void&)>& runGLAction,
+            const std::function<void(const Functions::Void&)>& run_gl_action,
             ILogger* logger
         );
 
@@ -54,10 +68,153 @@ namespace Magdalene {
     private:
         std::map<size_t, ShaderProgram> _programs;
         ILogger* _logger;
-        std::function<void(const Functions::Void&)> _runGLAction;
+        std::function<void(const Functions::Void&)> _run_gl_action;
+    };
+
+    struct RenderContext {
+        OpacityMode opacity_mode = OpacityMode::Invalid;
+        std::vector<ReferentialSurface*> surfaces = {};
+        GLuint shader_program = 0;
+
+        bool operator==(const RenderContext& other) const;
+    };
+
+    struct BaseHandles;
+
+    struct InstanceVBO {
+        InstanceVBO(
+            ILogger* logger,
+            const std::function<void(const Functions::Void&)>& run_gl_action,
+            const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+        );
+        ~InstanceVBO();
+
+        GLuint GetHandle() const;
+        bool NeedsPointing() const;
+
+        void CleanUp();
+        void Point(
+            const RenderContext& render_context,
+            BaseHandles* base_handles
+        );
+        void ClearQueue();
+        void QueueInstance(const InstanceData& instance);
+        size_t UploadInstances(BaseHandles* base_handles);
+        void SendDrawCommands(
+            OpacityMode opacity_mode,
+            BaseHandles* base_handles,
+            GLuint shader_program,
+            const std::vector<ReferentialSurface*>& surfaces
+        );
+
+    private:
+        static constexpr size_t START_SIZE = 0x100;
+        static constexpr float STEP = 2;
+
+        void Reallocate();
+
+        ILogger* _logger = nullptr;
+        std::function<void(const Functions::Void&)> _run_gl_action = {};
+        std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures = {};
+        std::vector<InstanceData> _instances = {};
+        GLuint _handle = OpenGLUtils::GetUnsetHandleValue();
+        size_t _current_size = START_SIZE;
+        bool _needs_pointing = true;
+        bool _has_run_cleanup = false;
+    };
+
+    struct BaseHandles {
+        BaseHandles(
+            ILogger* logger,
+            const std::function<void(const Functions::Void&)>& run_gl_action,
+            const std::vector<float>& vertices,
+            const std::vector<GLuint>& indices
+        );
+        ~BaseHandles();
+
+        GLuint GetVAO() const;
+        GLuint GetVBO() const;
+        GLuint GetEBO() const;
+        bool NeedsPointing() const;
+
+        void BindInstanceVBO(InstanceVBO* instance_vbo);
+        void Point(
+            const RenderContext& render_context,
+            BaseHandles* base_handles
+        );
+        void CleanUp();
+
+    private:
+        ILogger* _logger = nullptr;
+        std::function<void(const Functions::Void&)> _run_gl_action = {};
+        GLuint _vao = OpenGLUtils::GetUnsetHandleValue();
+        GLuint _vbo = OpenGLUtils::GetUnsetHandleValue();
+        GLuint _ebo = OpenGLUtils::GetUnsetHandleValue();
+        bool _needs_pointing = true;
+        bool _has_run_cleanup = false;
+    };
+
+    struct InstanceHandles {
+        unique_ptr<BaseHandles> opaque_base_handles;
+        unique_ptr<BaseHandles> transparent_base_handles;
+        unique_ptr<InstanceVBO> opaque_instance_vbo;
+        unique_ptr<InstanceVBO> transparent_instance_vbo;
+    };
+}
+
+namespace std {
+    template <>
+    struct hash<Magdalene::RenderContext> {
+        size_t operator()(const Magdalene::RenderContext& render_context) const noexcept {
+            auto result = std::hash<Magdalene::OpacityMode>{}(render_context.opacity_mode);
+
+            for (auto surface: render_context.surfaces) {
+                auto other_hash = std::hash<Magdalene::ReferentialSurface*>{}(surface);
+                result = CombineHash(result, other_hash);
+            }
+
+            return result;
+        }
+
+    private:
+        size_t CombineHash(size_t seed, size_t value) const noexcept {
+            return seed ^ value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+        }
+    };
+}
+
+namespace Magdalene {
+    struct RenderContextManager {
+        static constexpr bool ENABLED = true;
+
+        RenderContextManager(
+            ILogger* logger,
+            const std::function<void(const Functions::Void&)>& run_gl_action,
+            const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+        );
+
+        const std::unordered_map<RenderContext, InstanceHandles>* GetMap() const;
+        InstanceHandles* Fetch(const RenderContext& render_context);
+
+    private:
+        ILogger* _logger = nullptr;
+        std::function<void(const Functions::Void&)> _run_gl_action;
+        std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures;
+        std::unordered_map<RenderContext, InstanceHandles> _map = {};
     };
 
     struct Renderer {
+        static constexpr std::array<GLuint, 6> INDICES = {
+            0, 1, 3,
+            1, 2, 3
+        };
+        static constexpr std::array<float, 8> VERTICES = {
+            -0.5f, -0.5f,
+             0.5f, -0.5f,
+             0.5f,  0.5f,
+            -0.5f,  0.5f
+        };
+
         static constexpr int ERROR_MESSAGE_BUFFER_LENGTH = 0x100;
 
         Renderer(Window* window, ILogger* logger);
@@ -83,6 +240,7 @@ namespace Magdalene {
             const std::vector<ReferentialSurface*>& surfaces,
             Math::Rect2f destination,
             Math::Rect2f camera_rect,
+            OpacityMode opacity_mode,
             float camera_rotation,
             float z_axis,
             float alpha,
@@ -103,17 +261,6 @@ namespace Magdalene {
         ShaderManager* GetShaderManager();
 
     private:
-        static constexpr std::array<GLuint, 6> INDICES = {
-            0, 1, 3,
-            1, 2, 3
-        };
-        static constexpr std::array<float, 8> VERTICES = {
-            -0.5f, -0.5f,
-             0.5f, -0.5f,
-             0.5f,  0.5f,
-            -0.5f,  0.5f
-        };
-
         void RunGLAction(const Functions::Void& action);
 
         inline auto RunGLFunction(const auto& function) {
@@ -137,6 +284,15 @@ namespace Magdalene {
             float secondary_alpha,
             float rotation
         );
+        InstanceData CalculateInstanceData(
+            Math::Rect2f destination,
+            Math::Rect2f uv_coordinates,
+            float z_axis,
+            float alpha,
+            float secondary_alpha,
+            float rotation
+        );
+        void BindTextures(const std::vector<ReferentialSurface*>& surfaces);
 
         void CreateSurfaceVAO(SurfaceHandles& handles);
         void CreateSurfaceVBO(
@@ -151,9 +307,18 @@ namespace Magdalene {
         void PointSurfaceVAOs(const SurfaceHandles& handles);
         void SendSurfaceDrawCommands(const std::vector<ReferentialSurface*>& surfaces);
 
+        void SendInstancedDrawCommands(OpacityMode opacity_mode);
+        void SendInstancedDrawCommands(
+            OpacityMode opacity_mode,
+            InstanceVBO* instance_vbo,
+            BaseHandles* base_handles
+        );
+
         ILogger* _logger = nullptr;
         Window* _window = nullptr;
+        unique_ptr<RenderContextManager> _render_context_manager = nullptr;
         ShaderManager _shader_manager;
+        OpacityMode _opacity_mode;
         bool _has_called_on_program_exit = false;
         bool _has_called_begin_rendering = false;
         bool _has_called_end_rendering = true;

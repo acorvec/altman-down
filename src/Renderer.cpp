@@ -12,10 +12,10 @@ namespace Magdalene {
 
 
     ShaderManager::ShaderManager(
-        const std::function<void(const Functions::Void&)>& runGLAction,
+        const std::function<void(const Functions::Void&)>& run_gl_action,
         ILogger* logger
     ) :
-        _runGLAction(runGLAction),
+        _run_gl_action(run_gl_action),
         _logger(logger) {
 
     }
@@ -44,11 +44,11 @@ namespace Magdalene {
             return;
         }
 
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUseProgram(program);
         });
         GLint location = 0;
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             location = glGetUniformLocation(program, uniform_name.c_str());
         });
         if (location < 0) {
@@ -62,7 +62,7 @@ namespace Magdalene {
             _logger->LogWarning(message);
             return;
         }
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUniform2f(location, value.x, value.y);
         });
     }
@@ -84,11 +84,11 @@ namespace Magdalene {
             return;
         }
 
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUseProgram(program);
         });
         GLint location = 0;
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             location = glGetUniformLocation(program, uniform_name.c_str());
         });
         if (location < 0) {
@@ -102,7 +102,7 @@ namespace Magdalene {
             _logger->LogWarning(message);
             return;
         }
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUniform2f(location, value.w, value.h);
         });
     }
@@ -124,11 +124,11 @@ namespace Magdalene {
             return;
         }
 
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUseProgram(program);
         });
         GLint location = 0;
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             location = glGetUniformLocation(program, uniform_name.c_str());
         });
         if (location < 0) {
@@ -142,7 +142,7 @@ namespace Magdalene {
             _logger->LogWarning(message);
             return;
         }
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUniform1f(location, value);
         });
     }
@@ -164,11 +164,11 @@ namespace Magdalene {
             return;
         }
 
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUseProgram(program);
         });
         GLint location = 0;
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             location = glGetUniformLocation(program, uniform_name.c_str());
         });
         if (location < 0) {
@@ -182,7 +182,7 @@ namespace Magdalene {
             _logger->LogWarning(message);
             return;
         }
-        _runGLAction([&]() {
+        _run_gl_action([&]() {
             glUniformMatrix4fv(
                 location,
                 1, GL_FALSE,
@@ -198,11 +198,11 @@ namespace Magdalene {
     ) {
         auto vertex_shader = [&]() {
             GLuint result = 0;
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 result = glCreateShader(GL_VERTEX_SHADER);
             });
             const char* code = vertex_code.c_str();
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glShaderSource(
                     result,
                     1,
@@ -210,7 +210,7 @@ namespace Magdalene {
                     nullptr
                 );
             });
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glCompileShader(result);
             });
 
@@ -220,12 +220,12 @@ namespace Magdalene {
             std::array<char, BUFFER_LENGTH> buffer = {};
             char* buffer_begin = &buffer[0];
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glGetShaderiv(result, GL_COMPILE_STATUS, &status);
             });
 
             if (!status) {
-                _runGLAction([&]() {
+                _run_gl_action([&]() {
                     glGetShaderInfoLog(
                         result,
                         BUFFER_LENGTH - 1,
@@ -250,11 +250,11 @@ namespace Magdalene {
 
         auto fragment_shader = [&]() {
             GLuint result = 0;
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 result = glCreateShader(GL_FRAGMENT_SHADER);
             });
             const char* code = fragment_code.c_str();
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glShaderSource(
                     result,
                     1,
@@ -262,7 +262,7 @@ namespace Magdalene {
                     nullptr
                 );
             });
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glCompileShader(result);
             });
 
@@ -272,12 +272,12 @@ namespace Magdalene {
             std::array<char, BUFFER_LENGTH> buffer = {};
             char* buffer_begin = &buffer[0];
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glGetShaderiv(result, GL_COMPILE_STATUS, &status);
             });
 
             if (!status) {
-                _runGLAction([&]() {
+                _run_gl_action([&]() {
                     glGetShaderInfoLog(
                         result,
                         BUFFER_LENGTH - 1,
@@ -302,18 +302,18 @@ namespace Magdalene {
 
         auto program = [&]() {
             GLuint program = 0;
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 program = glCreateProgram();
             });
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glAttachShader(program, vertex_shader);
             });
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glAttachShader(program, fragment_shader);
             });
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glLinkProgram(program);
             });
 
@@ -324,12 +324,12 @@ namespace Magdalene {
             std::array<char, BUFFER_LENGTH> buffer = {};
             char* buffer_begin = &buffer[0];
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glGetProgramiv(program, GL_LINK_STATUS, &status);
             });
 
             if (!status) {
-                _runGLAction([&]() {
+                _run_gl_action([&]() {
                     glGetProgramInfoLog(
                         program,
                         BUFFER_LENGTH - 1,
@@ -344,7 +344,7 @@ namespace Magdalene {
                 return OpenGLUtils::GetUnsetHandleValue();
             }
 
-            _runGLAction([&]() {
+            _run_gl_action([&]() {
                 glUseProgram(program);
             });
             return program;
@@ -356,12 +356,516 @@ namespace Magdalene {
     }
 
 
+    bool RenderContext::operator==(const RenderContext& other) const {
+        if (other.opacity_mode != this->opacity_mode) {
+            return false;
+        }
+
+        auto min_size = std::min<size_t>(other.surfaces.size(), this->surfaces.size());
+        for (size_t index = 0; index < min_size; index++) {
+            if (other.surfaces[index] != this->surfaces[index]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+
+    InstanceVBO::InstanceVBO(
+        ILogger* logger,
+        const std::function<void(const Functions::Void&)>& run_gl_action,
+        const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+    ) :
+        _logger(logger),
+        _run_gl_action(run_gl_action),
+        _bind_textures(bind_textures)
+    {
+        _run_gl_action([this]() {
+            glGenBuffers(1, &_handle);
+        });
+        _run_gl_action([this]() {
+            glBindBuffer(GL_ARRAY_BUFFER, _handle);
+        });
+        _run_gl_action([this]() {
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                _current_size * sizeof(InstanceData),
+                nullptr,
+                GL_DYNAMIC_DRAW
+            );
+        });
+        _instances.reserve(_current_size);
+    }
+
+    InstanceVBO::~InstanceVBO() {
+        if (!_has_run_cleanup) {
+            _logger->LogWarning("InstanceVBO::CleanUp() function was not called.");
+        }
+    }
+
+    GLuint InstanceVBO::GetHandle() const {
+        return _handle;
+    }
+    bool InstanceVBO::NeedsPointing() const {
+        return _needs_pointing;
+    }
+
+    void InstanceVBO::CleanUp() {
+        if (_has_run_cleanup) {
+            string message = {
+                "Tried to call InstanceVBO::CleanUp() twice."
+            };
+            _logger->LogWarning(message);
+            return;
+        }
+
+        if (OpenGLUtils::HandleIsSet(_handle)) {
+            OpenGLUtils::DeleteVAO(_handle);
+            _handle = OpenGLUtils::GetUnsetHandleValue();
+        } else {
+            string message = {
+                "Tried to delete an instance VBO handle that was already unset."
+            };
+            _logger->LogWarning(message);
+        }
+
+        _has_run_cleanup = true;
+    }
+    void InstanceVBO::Point(
+        const RenderContext& render_context,
+        BaseHandles* base_handles
+    ) {
+        GLuint vao = base_handles->GetVAO();
+        _run_gl_action([&]() {
+            glBindVertexArray(vao);
+        });
+        _run_gl_action([this]() {
+            glBindBuffer(GL_ARRAY_BUFFER, _handle);
+        });
+
+        GLuint next_index = 1;
+        _run_gl_action([&]() {
+            glVertexAttribPointer(
+                next_index++,
+                3,
+                GL_FLOAT,
+                GL_FALSE,
+                sizeof(InstanceData),
+                (void*)offsetof(InstanceData, ox)
+            );
+        });
+        _run_gl_action([&]() {
+            glVertexAttribPointer(
+                next_index++,
+                2,
+                GL_FLOAT,
+                GL_FALSE,
+                sizeof(InstanceData),
+                (void*)offsetof(InstanceData, w)
+            );
+        });
+        _run_gl_action([&]() {
+            glVertexAttribPointer(
+                next_index++,
+                4,
+                GL_FLOAT,
+                GL_FALSE,
+                sizeof(InstanceData),
+                (void*)offsetof(InstanceData, ux)
+            );
+        });
+        _run_gl_action([&]() {
+            glVertexAttribPointer(
+                next_index++,
+                4,
+                GL_FLOAT,
+                GL_FALSE,
+                sizeof(InstanceData),
+                (void*)offsetof(InstanceData, r)
+            );
+        });
+
+        for (GLuint index = 1; index <= 4; index++) {
+            _run_gl_action([&]() { glEnableVertexAttribArray(index); });
+            _run_gl_action([&]() { glVertexAttribDivisor(index, 1); });
+        }
+
+        _run_gl_action([]() {
+            glBindVertexArray(0);
+        });
+        _run_gl_action([]() {
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+        });
+        _needs_pointing = false;
+    }
+    void InstanceVBO::ClearQueue() {
+        _instances.clear();
+        _instances.reserve(_current_size);
+    }
+    void InstanceVBO::QueueInstance(const InstanceData& instance) {
+        if (_instances.size() >= _current_size - 1) {
+            Reallocate();
+        }
+        _instances.push_back(instance);
+    }
+    size_t InstanceVBO::UploadInstances(BaseHandles* base_handles) {
+        // return value: the amount of instances that were actually uploaded
+        if (_instances.empty()) {
+            return 0;
+        }
+        _run_gl_action([&]() {
+            glBindVertexArray(base_handles->GetVAO());
+        });
+        _run_gl_action([this]() {
+            glBindBuffer(GL_ARRAY_BUFFER, _handle);
+        });
+
+#if COMPILE_CONFIG_DEBUG
+        {
+        GLint size = 0;
+        glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &size);
+        if (size < _instances.size() * sizeof(InstanceData)) {
+            string message = {
+                "InstanceVBO::_handle's size is less "
+                "than the required size. Did it get resized?"
+            };
+            _logger->LogWarning(message);
+        }
+        if (!glIsBuffer(_handle)) {
+            string message = {
+                "InstanceVBO::_handle is not an OpenGL buffer. Has it been deleted?"
+            };
+            _logger->LogWarning(message);
+        }
+        }
+#endif
+
+        _run_gl_action([this]() {
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                _instances.size() * sizeof(InstanceData),
+                nullptr,
+                GL_DYNAMIC_DRAW
+            );
+        });
+        _run_gl_action([this]() {
+            glBufferSubData(
+                GL_ARRAY_BUFFER,
+                0, _instances.size() * sizeof(InstanceData),
+                _instances.data()
+            );
+        });
+        _needs_pointing = true;
+        return _instances.size();
+    }
+    void InstanceVBO::SendDrawCommands(
+        OpacityMode opacity_mode,
+        BaseHandles* base_handles,
+        GLuint shader_program,
+        const std::vector<ReferentialSurface*>& surfaces
+    ) {
+        GLuint base_vao = base_handles->GetVAO();
+        _run_gl_action([&]() {
+            glBindVertexArray(base_vao);
+        });
+
+        _run_gl_action([this]() {
+            glBindBuffer(GL_ARRAY_BUFFER, _handle);
+        });
+
+        GLuint base_ebo = base_handles->GetEBO();
+        _run_gl_action([&]() {
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, base_ebo);
+        });
+
+        _run_gl_action([&]() {
+            glUseProgram(shader_program);
+        });
+
+        _bind_textures(surfaces);
+
+        _run_gl_action([this]() {
+            glDrawElementsInstanced(
+                GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0,
+                _instances.size()
+            );
+        });
+
+        _run_gl_action([]() {
+            glBindVertexArray(0);
+        });
+        _run_gl_action([]() {
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+        });
+        _run_gl_action([]() {
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+        });
+        _run_gl_action([]() {
+            glUseProgram(0);
+        });
+    }
+
+    void InstanceVBO::Reallocate() {
+        GLuint new_handle = 0;
+        _run_gl_action([&]() {
+            glGenBuffers(1, &new_handle);
+        });
+        const float new_size = static_cast<float>(_current_size) * STEP;
+        const auto new_size_i = static_cast<size_t>(new_size);
+        _run_gl_action([&]() {
+            glBindBuffer(GL_ARRAY_BUFFER, new_handle);
+        });
+        _run_gl_action([&]() {
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                new_size_i * sizeof(InstanceData),
+                nullptr,
+                GL_DYNAMIC_DRAW
+            );
+        });
+        _run_gl_action([&]() {
+            glDeleteBuffers(1, &_handle);
+        });
+        _current_size = new_size_i;
+        _handle = new_handle;
+        _needs_pointing = true;
+    }
+
+
+    BaseHandles::BaseHandles(
+        ILogger* logger,
+        const std::function<void(const Functions::Void&)>& run_gl_action,
+        const std::vector<float>& vertices,
+        const std::vector<GLuint>& indices
+    ) :
+        _logger(logger),
+        _run_gl_action(run_gl_action)
+    {
+        {
+            _run_gl_action([this]() {
+                glGenVertexArrays(1, &_vao);
+            });
+            _run_gl_action([this]() {
+                glBindVertexArray(_vao);
+            });
+        }
+        {
+            _run_gl_action([this]() {
+                glGenBuffers(1, &_vbo);
+            });
+            _run_gl_action([this]() {
+                glBindBuffer(GL_ARRAY_BUFFER, _vbo);
+            });
+            _run_gl_action([&]() {
+                glBufferData(
+                    GL_ARRAY_BUFFER,
+                    vertices.size() * sizeof(vertices[0]),
+                    static_cast<const void*>(vertices.data()),
+                    GL_STATIC_DRAW
+                );
+            });
+        }
+        {
+            _run_gl_action([this]() {
+                glGenBuffers(1, &_ebo);
+            });
+            _run_gl_action([this]() {
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, _ebo);
+            });
+            _run_gl_action([&]() {
+                glBufferData(
+                    GL_ELEMENT_ARRAY_BUFFER,
+                    indices.size() * sizeof(indices[0]),
+                    static_cast<const void*>(indices.data()),
+                    GL_STATIC_DRAW
+                );
+            });
+        }
+        {
+            _run_gl_action([]() {
+                glBindVertexArray(0);
+            });
+            _run_gl_action([]() {
+                glBindBuffer(GL_ARRAY_BUFFER, 0);
+            });
+            _run_gl_action([]() {
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+            });
+        }
+    }
+
+    BaseHandles::~BaseHandles() {
+        if (!_has_run_cleanup) {
+            _logger->LogWarning("BaseHandles::CleanUp() function was not called.");
+        }
+    }
+
+    GLuint BaseHandles::GetVAO() const {
+        return _vao;
+    }
+    GLuint BaseHandles::GetVBO() const {
+        return _vbo;
+    }
+    GLuint BaseHandles::GetEBO() const {
+        return _ebo;
+    }
+    bool BaseHandles::NeedsPointing() const {
+        return _needs_pointing;
+    }
+
+    void BaseHandles::BindInstanceVBO(InstanceVBO* instance_vbo) {
+        _run_gl_action([this]() {
+            glBindVertexArray(_vao);
+        });
+        _run_gl_action([&]() {
+            glBindBuffer(GL_ARRAY_BUFFER, instance_vbo->GetHandle());
+        });
+    }
+    void BaseHandles::Point(
+        const RenderContext& render_context,
+        BaseHandles* base_handles
+    ) {
+        _run_gl_action([&]() {
+            glBindVertexArray(_vao);
+        });
+        _run_gl_action([&]() {
+            glBindBuffer(GL_ARRAY_BUFFER, _vbo);
+        });
+
+        _run_gl_action([]() {
+            glVertexAttribPointer(
+                0, 2, GL_FLOAT, GL_FALSE,
+                2 * sizeof(float), (void*)0
+            );
+        });
+        _run_gl_action([]() {
+            glEnableVertexAttribArray(0);
+        });
+        _run_gl_action([]() {
+            glVertexAttribDivisor(0, 0);
+        });
+
+        _run_gl_action([]() {
+            glBindVertexArray(0);
+        });
+        _run_gl_action([]() {
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+        });
+
+        _needs_pointing = false;
+    }
+    void BaseHandles::CleanUp() {
+        if (_has_run_cleanup) {
+            string message = {
+                "Tried to run BaseHandles::CleanUp() when it was already cleaned up."
+            };
+            _logger->LogWarning(message);
+            return;
+        }
+
+        if (OpenGLUtils::HandleIsSet(_vao)) {
+            OpenGLUtils::DeleteVAO(_vao);
+            _vao = OpenGLUtils::GetUnsetHandleValue();
+        } else {
+            string message = {
+                "Tried to delete a base VAO that was already unset."
+            };
+            _logger->LogWarning(message);
+        }
+        if (OpenGLUtils::HandleIsSet(_vbo)) {
+            OpenGLUtils::DeleteVAO(_vbo);
+            _vbo = OpenGLUtils::GetUnsetHandleValue();
+        } else {
+            string message = {
+                "Tried to delete a base VBO that was already unset."
+            };
+            _logger->LogWarning(message);
+        }
+        if (OpenGLUtils::HandleIsSet(_ebo)) {
+            OpenGLUtils::DeleteVAO(_ebo);
+            _ebo = OpenGLUtils::GetUnsetHandleValue();
+        } else {
+            string message = {
+                "Tried to delete a base EBO that was already unset."
+            };
+            _logger->LogWarning(message);
+        }
+
+        _has_run_cleanup = true;
+    }
+
+
+    RenderContextManager::RenderContextManager(
+        ILogger* logger,
+        const std::function<void(const Functions::Void&)>& run_gl_action,
+        const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+    ) :
+        _logger(logger),
+        _run_gl_action(run_gl_action),
+        _bind_textures(bind_textures)
+    {
+
+    }
+
+    const std::unordered_map<RenderContext, InstanceHandles>* RenderContextManager::GetMap() const{
+        return &_map;
+    }
+    InstanceHandles* RenderContextManager::Fetch(const RenderContext& render_context) {
+        if constexpr (!ENABLED) {
+            return nullptr;
+        }
+
+        {
+        auto search = _map.find(render_context);
+        if (Found(_map, search)) {
+            return &search->second;
+        }
+        }
+
+        _map.insert({
+            render_context, InstanceHandles{
+                std::make_unique<BaseHandles>(
+                      _logger,
+                      _run_gl_action,
+                      std::vector<float>(Renderer::VERTICES.cbegin(), Renderer::VERTICES.cend()),
+                      std::vector<GLuint>(Renderer::INDICES.cbegin(), Renderer::INDICES.cend())
+                ),
+                std::make_unique<BaseHandles>(
+                      _logger,
+                    _run_gl_action,
+                    std::vector<float>(Renderer::VERTICES.cbegin(), Renderer::VERTICES.cend()),
+                    std::vector<GLuint>(Renderer::INDICES.cbegin(), Renderer::INDICES.cend())
+                ),
+                std::make_unique<InstanceVBO>(_logger, _run_gl_action, _bind_textures),
+                std::make_unique<InstanceVBO>(_logger, _run_gl_action, _bind_textures)
+            }
+        });
+        {
+        auto search = _map.find(render_context);
+        if (Found(_map, search)) {
+            return &search->second;
+        }
+        return nullptr;
+        }
+    }
+
+
     Renderer::Renderer(Window* window, ILogger* logger) :
         _window(window),
         _logger(logger),
         _shader_manager([&](const Functions::Void& action) {
             RunGLAction(action);
-        }, _logger) {
+        }, _logger),
+        _render_context_manager(std::make_unique<RenderContextManager>(
+            _logger,
+            [&](const Functions::Void& action) {
+                RunGLAction(action);
+            },
+            [&](const std::vector<ReferentialSurface*>& surfaces) {
+                BindTextures(surfaces);
+            }
+        )) {
         gladLoadGL(static_cast<GLADloadfunc>(glfwGetProcAddress));
         RunGLAction([]() {
             glEnable(GL_DEBUG_OUTPUT);
@@ -452,12 +956,23 @@ namespace Magdalene {
         const std::vector<ReferentialSurface*>& surfaces,
         Math::Rect2f destination,
         Math::Rect2f camera_rect,
+        OpacityMode opacity_mode,
         float camera_rotation,
         float z_axis,
         float alpha,
         float secondary_alpha,
         float rotation
     ) {
+        auto check_opacity_mode = [&]() {
+            return
+                opacity_mode == OpacityMode::Transparent ||
+                opacity_mode == OpacityMode::Opaque;
+        };
+        if (!check_opacity_mode()) {
+            _logger->LogWarning("Unable to draw surface: Invalid OpacityMode enum value.");
+            return;
+        }
+
         auto collision = Math::CollideRectangles(
             destination, camera_rect,
             -rotation, -camera_rotation
@@ -468,7 +983,55 @@ namespace Magdalene {
         auto first_surface = surfaces.at(0);
         auto uv_coords = first_surface->CalculateUVCoordinates();
 
-        auto draw_without_texture_atlas = [&]() {
+        auto draw_with_render_context = [&](
+            const RenderContext& render_context,
+            InstanceHandles* instance_handles
+        ) {
+            auto instance_data = CalculateInstanceData(
+                destination,
+                uv_coords,
+                z_axis,
+                alpha,
+                secondary_alpha,
+                rotation
+            );
+
+            auto [instance_vbo, base_handles] = [&, this]() {
+                if (opacity_mode == OpacityMode::Transparent) {
+                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
+                        instance_handles->transparent_instance_vbo.get(),
+                        instance_handles->transparent_base_handles.get()
+                    );
+                }
+                else if (opacity_mode == OpacityMode::Opaque) {
+                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
+                        instance_handles->opaque_instance_vbo.get(),
+                        instance_handles->opaque_base_handles.get()
+                    );
+                }
+                else {
+                    return std::make_tuple<InstanceVBO*, BaseHandles*>(nullptr, nullptr);
+                }
+            }();
+            if (!instance_vbo || !base_handles) {
+                string message = {
+                    "Unable to draw surface: "
+                    "The InstanceVBO or BaseHandles object(s) are nullptr."
+                };
+                _logger->LogWarning(message);
+                return;
+            }
+
+            if (instance_vbo->NeedsPointing()) {
+                instance_vbo->Point(render_context, base_handles);
+            }
+            if (base_handles->NeedsPointing()) {
+                base_handles->Point(render_context, base_handles);
+            }
+            instance_vbo->QueueInstance(instance_data);
+        };
+
+        auto draw_without_render_context = [&]() {
             auto vertices = CalculateVertices(
                 destination,
                 uv_coords,
@@ -496,7 +1059,20 @@ namespace Magdalene {
             SendSurfaceDrawCommands(surfaces);
         };
 
-        draw_without_texture_atlas();
+        auto shader_program = _shader_manager.GetShaderProgram(0);
+        auto render_context = RenderContext {
+            opacity_mode,
+            surfaces,
+            shader_program
+        };
+        auto instance_handles = _render_context_manager->Fetch(render_context);
+
+        if (instance_handles) {
+            draw_with_render_context(render_context, instance_handles);
+        }
+        else {
+            draw_without_render_context();
+        }
     }
 
     void Renderer::EndRendering() {
@@ -515,6 +1091,9 @@ namespace Magdalene {
         _has_called_end_rendering = true;
         _has_called_begin_rendering = false;
         #endif
+
+        SendInstancedDrawCommands(OpacityMode::Transparent);
+        SendInstancedDrawCommands(OpacityMode::Opaque);
     }
 
     void Renderer::Clear(Math::Colour4i colour) {
@@ -671,6 +1250,47 @@ namespace Magdalene {
         result.push_back(negneg.GetWithPosition({ -HALF, HALF }));
 
         return result;
+    }
+
+    InstanceData Renderer::CalculateInstanceData(
+        Math::Rect2f destination,
+        Math::Rect2f uv_coordinates,
+        float z_axis,
+        float alpha,
+        float secondary_alpha,
+        float rotation
+    ) {
+        const Math::Rect2f& dest = destination;
+        const Math::Rect2f& uv = uv_coordinates;
+        constexpr float HALF = 0.5f;
+
+        const float r = 1, g = 1, b = 1, a = alpha;
+
+        std::array<float, 3> optional_data = {};
+
+        return {
+            dest.left_x + (dest.w / 2.0f),
+            dest.top_y + (dest.h / 2.0f),
+            z_axis, dest.w, dest.h,
+            uv.left_x, uv.top_y, uv.w, uv.h,
+            r, g, b, a,
+            optional_data
+        };
+    }
+
+    void Renderer::BindTextures(const std::vector<ReferentialSurface*>& surfaces) {
+        for (size_t index = 0; index < surfaces.size(); index++) {
+            auto surface = surfaces.at(index);
+            auto main_surface = surface->GetMainSurface();
+            GLuint texture = main_surface->GetTexture();
+
+            RunGLAction([&]() {
+                glActiveTexture(GL_TEXTURE0 + index);
+            });
+            RunGLAction([&]() {
+                glBindTexture(GL_TEXTURE_2D, texture);
+            });
+        }
     }
 
     void Renderer::CreateSurfaceVAO(SurfaceHandles& handles) {
@@ -876,18 +1496,7 @@ namespace Magdalene {
             glUseProgram(shader_program);
         });
 
-        for (size_t index = 0; index < surfaces.size(); index++) {
-            auto surface = surfaces.at(index);
-            auto main_surface = surface->GetMainSurface();
-            GLuint texture = main_surface->GetTexture();
-
-            RunGLAction([&]() {
-                glActiveTexture(GL_TEXTURE0 + index);
-            });
-            RunGLAction([&]() {
-                glBindTexture(GL_TEXTURE_2D, texture);
-            });
-        }
+        BindTextures(surfaces);
 
         RunGLAction([&]() {
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
@@ -901,5 +1510,62 @@ namespace Magdalene {
         RunGLAction([]() {
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
         });
+    }
+
+    void Renderer::SendInstancedDrawCommands(OpacityMode opacity_mode) {
+        auto draw_transparents = [&, this]() {
+            // StartDrawingTransparents();
+            auto map = _render_context_manager->GetMap();
+            for (auto& iter : *map) {
+                auto [instance_vbo, base_handles] = [&]() {
+                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
+                        iter.second.transparent_instance_vbo.get(),
+                        iter.second.transparent_base_handles.get()
+                    );
+                }();
+                size_t instance_count = instance_vbo->UploadInstances(base_handles);
+                if (instance_count) {
+                    auto& render_context = iter.first;
+                    instance_vbo->SendDrawCommands(
+                        opacity_mode,
+                        base_handles,
+                        render_context.shader_program,
+                        render_context.surfaces
+                    );
+                }
+                instance_vbo->ClearQueue();
+            }
+        };
+
+        auto draw_opaques = [&, this]() {
+            // StartDrawingOpaques();
+            auto map = _render_context_manager->GetMap();
+            for (auto& iter : *map) {
+                auto [instance_vbo, base_handles] = [&]() {
+                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
+                        iter.second.opaque_instance_vbo.get(),
+                        iter.second.opaque_base_handles.get()
+                    );
+                }();
+                size_t instance_count = instance_vbo->UploadInstances(base_handles);
+                if (instance_count) {
+                    auto& render_context = iter.first;
+                    instance_vbo->SendDrawCommands(
+                        opacity_mode,
+                        base_handles,
+                        render_context.shader_program,
+                        render_context.surfaces
+                    );
+                }
+                instance_vbo->ClearQueue();
+            }
+        };
+
+        if (opacity_mode == OpacityMode::Transparent) {
+            draw_transparents();
+        }
+        else if (opacity_mode == OpacityMode::Opaque) {
+            draw_opaques();
+        }
     }
 }

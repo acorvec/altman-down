@@ -97,6 +97,10 @@ namespace Magdalene {
         void DeleteEBO(GLuint handle);
     }
 
+    bool Found(const auto& container, const auto& search) {
+        return search != container.cend();
+    }
+
     struct ILogger {
         virtual void LogInfo(const wstring& message) = 0;
         virtual void LogWarning(const wstring& message) = 0;

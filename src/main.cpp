@@ -154,6 +154,7 @@ int main() {
                     { &ref_surface },
                     destination,
                     camera_bounds,
+                    Magdalene::OpacityMode::Transparent,
                     view_rotation,
                     0, 1, 1, model_rotation
                 );
