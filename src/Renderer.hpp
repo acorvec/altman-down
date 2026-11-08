@@ -75,8 +75,14 @@ namespace Magdalene {
     };
 
     struct RenderContext {
+        RenderContext(
+            OpacityMode opacity_mode,
+            const std::vector<ReferentialSurface*>& surfaces,
+            GLuint shader_program
+        );
+
         OpacityMode opacity_mode = OpacityMode::Invalid;
-        std::vector<ReferentialSurface*> surfaces = {};
+        std::vector<Surface*> main_surfaces = {};
         GLuint shader_program = 0;
 
         bool operator==(const RenderContext& other) const;
@@ -88,7 +94,7 @@ namespace Magdalene {
         InstanceVBO(
             ILogger* logger,
             const std::function<void(const Functions::Void&)>& run_gl_action,
-            const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+            const std::function<void(const std::vector<Surface*>&)>& bind_textures
         );
         ~InstanceVBO();
 
@@ -107,7 +113,7 @@ namespace Magdalene {
             OpacityMode opacity_mode,
             BaseHandles* base_handles,
             GLuint shader_program,
-            const std::vector<ReferentialSurface*>& surfaces
+            const std::vector<Surface*>& main_surfaces
         );
 
     private:
@@ -118,7 +124,7 @@ namespace Magdalene {
 
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action = {};
-        std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures = {};
+        std::function<void(const std::vector<Surface*>&)> _bind_textures = {};
         std::vector<InstanceData> _instances = {};
         GLuint _handle = OpenGLUtils::GetUnsetHandleValue();
         size_t _current_size = START_SIZE;
@@ -174,8 +180,8 @@ namespace std {
             auto other_hash = std::hash<GLuint>{}(render_context.shader_program);
             result = CombineHash(result, other_hash);
             }
-            for (auto surface: render_context.surfaces) {
-                auto other_hash = std::hash<Magdalene::ReferentialSurface*>{}(surface);
+            for (auto surface: render_context.main_surfaces) {
+                auto other_hash = std::hash<Magdalene::Surface*>{}(surface);
                 result = CombineHash(result, other_hash);
             }
 
@@ -196,7 +202,7 @@ namespace Magdalene {
         RenderContextManager(
             ILogger* logger,
             const std::function<void(const Functions::Void&)>& run_gl_action,
-            const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+            const std::function<void(const std::vector<Surface*>&)>& bind_textures
         );
         ~RenderContextManager();
 
@@ -207,7 +213,7 @@ namespace Magdalene {
     private:
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action;
-        std::function<void(const std::vector<ReferentialSurface*>&)> _bind_textures;
+        std::function<void(const std::vector<Surface*>&)> _bind_textures;
         // we keep an unordered_map here because of memory lifetime.
         // std::flat_map would not work, as the Renderer object may instantiate
         // another InstanceHandles object upon finding a brand new RenderContext.
@@ -307,7 +313,7 @@ namespace Magdalene {
             float secondary_alpha,
             float rotation
         );
-        void BindTextures(const std::vector<ReferentialSurface*>& surfaces);
+        void BindTextures(const std::vector<Surface*>& surfaces);
 
         void CreateSurfaceVAO(SurfaceHandles& handles);
         void CreateSurfaceVBO(

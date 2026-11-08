@@ -127,4 +127,26 @@ namespace Magdalene {
             relative_crop.h / texture_size.h
         };
     }
+
+
+    namespace GraphicsUtils {
+        std::vector<Surface*> RemoveDuplicateMainSurfaces(const std::vector<ReferentialSurface*>& surfaces) {
+            std::vector<Surface*> result = {};
+            result.reserve(surfaces.size());
+
+            for (auto ref_surface : surfaces) {
+                auto main_surface = ref_surface->GetMainSurface();
+                auto search = std::find(
+                    result.cbegin(),
+                    result.cend(),
+                    main_surface
+                );
+                if (!Found(result, search)) {
+                    result.push_back(main_surface);
+                }
+            }
+
+            return result;
+        }
+    }
 }

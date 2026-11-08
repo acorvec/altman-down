@@ -326,7 +326,7 @@ namespace Magdalene {
                 return OpenGLUtils::GetUnsetHandleValue();
             }
 
-            _logger->LogInfo("successfully compiled fragment ertex shader.");
+            _logger->LogInfo("successfully compiled fragment shader.");
             return result;
         }();
 
@@ -390,6 +390,18 @@ namespace Magdalene {
     }
 
 
+    RenderContext::RenderContext(
+        OpacityMode opacity_mode,
+        const std::vector<ReferentialSurface*>& surfaces,
+        GLuint shader_program
+    ) :
+        opacity_mode(opacity_mode),
+        shader_program(shader_program)
+    {
+        main_surfaces = GraphicsUtils::RemoveDuplicateMainSurfaces(surfaces);
+    }
+
+
     bool RenderContext::operator==(const RenderContext& other) const {
         if (other.opacity_mode != this->opacity_mode) {
             return false;
@@ -398,9 +410,12 @@ namespace Magdalene {
             return false;
         }
 
-        auto min_size = std::min<size_t>(other.surfaces.size(), this->surfaces.size());
+        auto min_size = std::min<size_t>(
+            other.main_surfaces.size(),
+            this->main_surfaces.size()
+        );
         for (size_t index = 0; index < min_size; index++) {
-            if (other.surfaces[index] != this->surfaces[index]) {
+            if (other.main_surfaces[index] != this->main_surfaces[index]) {
                 return false;
             }
         }
@@ -412,7 +427,7 @@ namespace Magdalene {
     InstanceVBO::InstanceVBO(
         ILogger* logger,
         const std::function<void(const Functions::Void&)>& run_gl_action,
-        const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+        const std::function<void(const std::vector<Surface*>&)>& bind_textures
     ) :
         _logger(logger),
         _run_gl_action(run_gl_action),
@@ -610,7 +625,7 @@ namespace Magdalene {
         OpacityMode opacity_mode,
         BaseHandles* base_handles,
         GLuint shader_program,
-        const std::vector<ReferentialSurface*>& surfaces
+        const std::vector<Surface*>& main_surfaces
     ) {
         GLuint base_vao = base_handles->GetVAO();
         _run_gl_action([&]() {
@@ -630,7 +645,7 @@ namespace Magdalene {
             glUseProgram(shader_program);
         });
 
-        _bind_textures(surfaces);
+        _bind_textures(main_surfaces);
 
         _run_gl_action([this]() {
             glDrawElementsInstanced(
@@ -848,7 +863,7 @@ namespace Magdalene {
     RenderContextManager::RenderContextManager(
         ILogger* logger,
         const std::function<void(const Functions::Void&)>& run_gl_action,
-        const std::function<void(const std::vector<ReferentialSurface*>&)>& bind_textures
+        const std::function<void(const std::vector<Surface*>&)>& bind_textures
     ) :
         _logger(logger),
         _run_gl_action(run_gl_action),
@@ -940,7 +955,7 @@ namespace Magdalene {
             [&](const Functions::Void& action) {
                 RunGLAction(action);
             },
-            [&](const std::vector<ReferentialSurface*>& surfaces) {
+            [&](const std::vector<Surface*>& surfaces) {
                 BindTextures(surfaces);
             }
         )) {
@@ -1144,11 +1159,11 @@ namespace Magdalene {
         };
 
         GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
-        auto render_context = RenderContext {
+        auto render_context = RenderContext(
             opacity_mode,
             surfaces,
             shader_program
-        };
+        );
         auto instance_handles = _render_context_manager->Fetch(render_context);
 
         if (instance_handles) {
@@ -1362,11 +1377,10 @@ namespace Magdalene {
         };
     }
 
-    void Renderer::BindTextures(const std::vector<ReferentialSurface*>& surfaces) {
+    void Renderer::BindTextures(const std::vector<Surface*>& surfaces) {
         for (size_t index = 0; index < surfaces.size(); index++) {
             auto surface = surfaces.at(index);
-            auto main_surface = surface->GetMainSurface();
-            GLuint texture = main_surface->GetTexture();
+            GLuint texture = surface->GetTexture();
 
             RunGLAction([&]() {
                 glActiveTexture(GL_TEXTURE0 + index);
@@ -1589,7 +1603,8 @@ namespace Magdalene {
             glUseProgram(shader_program);
         });
 
-        BindTextures(surfaces);
+        auto main_surfaces = GraphicsUtils::RemoveDuplicateMainSurfaces(surfaces);
+        BindTextures(main_surfaces);
 
         RunGLAction([&]() {
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
@@ -1623,7 +1638,7 @@ namespace Magdalene {
                         opacity_mode,
                         base_handles,
                         render_context.shader_program,
-                        render_context.surfaces
+                        render_context.main_surfaces
                     );
                 }
                 instance_vbo->ClearQueue();
@@ -1647,7 +1662,7 @@ namespace Magdalene {
                         opacity_mode,
                         base_handles,
                         render_context.shader_program,
-                        render_context.surfaces
+                        render_context.main_surfaces
                     );
                 }
                 instance_vbo->ClearQueue();

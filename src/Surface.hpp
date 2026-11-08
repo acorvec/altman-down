@@ -95,4 +95,8 @@ namespace Magdalene {
         Surface* _main_surface;
         Math::Rect2i _crop;
     };
+
+    namespace GraphicsUtils {
+        std::vector<Surface*> RemoveDuplicateMainSurfaces(const std::vector<ReferentialSurface*>& surfaces);
+    };
 }
