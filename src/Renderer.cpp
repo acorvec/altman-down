@@ -442,12 +442,13 @@ namespace Magdalene {
         _run_gl_action([this]() {
             glBufferData(
                 GL_ARRAY_BUFFER,
-                _current_size * sizeof(InstanceData),
+                _alloc_size * sizeof(InstanceData),
                 nullptr,
                 GL_DYNAMIC_DRAW
             );
         });
-        _instances.reserve(_current_size);
+
+        _instances = AllocateBuffer(_alloc_size);
     }
 
     InstanceVBO::~InstanceVBO() {
@@ -552,18 +553,17 @@ namespace Magdalene {
         _needs_pointing = false;
     }
     void InstanceVBO::ClearQueue() {
-        _instances.clear();
-        _instances.reserve(_current_size);
+        _instance_count = 0;
     }
     void InstanceVBO::QueueInstance(const InstanceData& instance) {
-        _instances.push_back(instance);
-        if (_instances.size() >= _current_size) {
+        _instances[_instance_count++] = instance;
+        if (_instance_count >= _alloc_size) {
             Reallocate();
         }
     }
     size_t InstanceVBO::UploadInstances(BaseHandles* base_handles) {
         // return value: the amount of instances that were actually uploaded
-        if (_instances.empty()) {
+        if (_instance_count == 0) {
             return 0;
         }
         _run_gl_action([&]() {
@@ -573,8 +573,8 @@ namespace Magdalene {
             glBindBuffer(GL_ARRAY_BUFFER, _handle);
         });
 
-        size_t required_size = _instances.size() * sizeof(InstanceData);
-        size_t safe_size = _current_size * sizeof(InstanceData);
+        size_t required_size = _instance_count * sizeof(InstanceData);
+        size_t safe_size = _alloc_size * sizeof(InstanceData);
 
         _run_gl_action([&]() {
             glBufferData(
@@ -615,11 +615,11 @@ namespace Magdalene {
             glBufferSubData(
                 GL_ARRAY_BUFFER,
                 0, required_size,
-                _instances.data()
+                _instances.get()
             );
         });
         _needs_pointing = true;
-        return _instances.size();
+        return _instance_count;
     }
     void InstanceVBO::SendDrawCommands(
         OpacityMode opacity_mode,
@@ -650,7 +650,7 @@ namespace Magdalene {
         _run_gl_action([this]() {
             glDrawElementsInstanced(
                 GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0,
-                _instances.size()
+                _instance_count
             );
         });
 
@@ -669,31 +669,29 @@ namespace Magdalene {
     }
 
     void InstanceVBO::Reallocate() {
-        const float new_size = static_cast<float>(_current_size) * STEP;
+        const float new_size = static_cast<float>(_alloc_size) * STEP;
         const auto new_size_i = static_cast<size_t>(new_size);
         _run_gl_action([&]() {
             glBindBuffer(GL_ARRAY_BUFFER, _handle);
-        });
-        _run_gl_action([&]() {
-            glBufferData(
-                GL_ARRAY_BUFFER,
-                new_size_i * sizeof(InstanceData),
-                nullptr,
-                GL_DYNAMIC_DRAW
-            );
         });
 #if COMPILE_CONFIG_DEBUG
         {
         auto message = std::format(
             "Resized InstanceVBO::_handle from size {} to {}.",
-            _current_size,
+            _alloc_size,
             new_size_i
         );
         _logger->LogInfo(message);
         }
 #endif
-        _current_size = new_size_i;
+        _alloc_size = new_size_i;
+        _instances = AllocateBuffer(_alloc_size);
         _needs_pointing = true;
+    }
+    AlignedInstanceBuffer InstanceVBO::AllocateBuffer(size_t instance_count) {
+        size_t total_bytes = instance_count * sizeof(InstanceData);
+        void* raw_ptr = std::aligned_alloc(ALLOCATION_ALIGNMENT, total_bytes);
+        return AlignedInstanceBuffer(static_cast<InstanceData*>(raw_ptr));
     }
 
 

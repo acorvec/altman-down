@@ -17,7 +17,7 @@ namespace Magdalene {
         Opaque
     };
 
-    struct Vertex {
+    struct alignas(64) Vertex {
         float x, y;
         float ox, oy, oz;
         float w, h;
@@ -30,7 +30,7 @@ namespace Magdalene {
         Vertex GetWithPosition(Math::Vector2f position) const;
     };
 
-    struct InstanceData {
+    struct alignas(64) InstanceData {
         float ox, oy, oz;
         float w, h;
         float ux, uy, uw, uh;
@@ -90,6 +90,13 @@ namespace Magdalene {
 
     struct BaseHandles;
 
+    struct AlignedDeleter {
+        void operator()(void* ptr) {
+            std::free(ptr);
+        }
+    };
+    using AlignedInstanceBuffer = std::unique_ptr<InstanceData[], AlignedDeleter>;
+
     struct InstanceVBO {
         InstanceVBO(
             ILogger* logger,
@@ -117,17 +124,20 @@ namespace Magdalene {
         );
 
     private:
-        static constexpr size_t START_SIZE = 0x100;
+        static constexpr size_t START_ALLOCATION_SIZE = 0x100;
+        static constexpr size_t ALLOCATION_ALIGNMENT = 64;
         static constexpr float STEP = 2;
 
         void Reallocate();
+        static AlignedInstanceBuffer AllocateBuffer(size_t instance_count);
 
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action = {};
         std::function<void(const std::vector<Surface*>&)> _bind_textures = {};
-        std::vector<InstanceData> _instances = {};
+        AlignedInstanceBuffer _instances = nullptr;
+        size_t _instance_count = 0;
+        size_t _alloc_size = START_ALLOCATION_SIZE;
         GLuint _handle = OpenGLUtils::GetUnsetHandleValue();
-        size_t _current_size = START_SIZE;
         bool _needs_pointing = true;
         bool _has_run_cleanup = false;
     };
