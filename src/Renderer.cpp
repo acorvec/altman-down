@@ -442,13 +442,13 @@ namespace Magdalene {
         _run_gl_action([this]() {
             glBufferData(
                 GL_ARRAY_BUFFER,
-                _alloc_size * sizeof(InstanceData),
+                CalculateAllocationByteCount(),
                 nullptr,
                 GL_DYNAMIC_DRAW
             );
         });
 
-        _instances = std::make_unique<InstanceData[]>(_alloc_size);
+        _instances = std::make_unique<InstanceData[]>(CalculateAllocationCapacity());
     }
 
     InstanceVBO::~InstanceVBO() {
@@ -557,7 +557,7 @@ namespace Magdalene {
     }
     void InstanceVBO::QueueInstance(const InstanceData& instance) {
         _instances[_instance_count++] = instance;
-        if (_instance_count >= _alloc_size) {
+        while (_instance_count >= CalculateAllocationCapacity()) {
             Reallocate();
         }
     }
@@ -573,8 +573,35 @@ namespace Magdalene {
             glBindBuffer(GL_ARRAY_BUFFER, _handle);
         });
 
-        size_t required_size = _instance_count * sizeof(InstanceData);
-        size_t safe_size = _alloc_size * sizeof(InstanceData);
+#if COMPILE_CONFIG_DEBUG
+        if (!glIsBuffer(_handle)) {
+            string message = {
+                "InstanceVBO::_handle is not an OpenGL buffer. Has it been deleted?"
+            };
+            _logger->LogWarning(message);
+            return 0;
+        }
+#endif
+
+        auto safe_size = [&, this]() {
+            size_t new_size = CalculateAllocationByteCount();
+
+#if COMPILE_CONFIG_DEBUG
+            GLint old_size = 0;
+            glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &old_size);
+
+            if (new_size != old_size) {
+                auto message = std::format(
+                    "Resized InstanceVBO::_handle from size {} to {}.",
+                    old_size,
+                    new_size
+                );
+                _logger->LogInfo(message);
+            }
+#endif
+
+            return new_size;
+        }();
 
         _run_gl_action([&]() {
             glBufferData(
@@ -585,17 +612,13 @@ namespace Magdalene {
             );
         });
 
+        size_t required_size = CalculateRequiredByteCount();
+
 #if COMPILE_CONFIG_DEBUG
-        if (!glIsBuffer(_handle)) {
-            string message = {
-                "InstanceVBO::_handle is not an OpenGL buffer. Has it been deleted?"
-            };
-            _logger->LogWarning(message);
-            return 0;
-        }
         {
         GLint size = 0;
         glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &size);
+
         if (size < required_size) {
             auto message = std::format(
                 "InstanceVBO::_handle's size {} is less "
@@ -669,24 +692,52 @@ namespace Magdalene {
     }
 
     void InstanceVBO::Reallocate() {
-        const float new_size = static_cast<float>(_alloc_size) * STEP;
-        const auto new_size_i = static_cast<size_t>(new_size);
-        _run_gl_action([&]() {
-            glBindBuffer(GL_ARRAY_BUFFER, _handle);
-        });
-#if COMPILE_CONFIG_DEBUG
-        {
-        auto message = std::format(
-            "Resized InstanceVBO::_handle from size {} to {}.",
-            _alloc_size,
-            new_size_i
-        );
-        _logger->LogInfo(message);
+        static_assert(std::is_trivially_copyable_v<InstanceData>);
+
+        size_t old_size = CalculateAllocationByteCount();
+
+        _resize_count++;
+        size_t new_size = CalculateAllocationByteCount();
+
+        if (new_size > old_size) {
+            _instances = [&, this]() {
+                size_t new_instance_count = CalculateAllocationCapacity();
+                auto old_instances = _instances.get();
+                auto new_instances = std::make_unique_for_overwrite<InstanceData[]>(new_instance_count);
+
+                size_t end_index = 0;
+                if (old_instances) {
+                    std::memcpy(
+                        static_cast<void*>(new_instances.get()),
+                        static_cast<void*>(old_instances),
+                        old_size
+                    );
+                    end_index = old_size;
+                }
+
+                size_t memset_length = new_size - end_index;
+                void* memset_start = Memory::AdvancePtr(new_instances.get(), end_index);
+                std::memset(memset_start, 0, memset_length);
+
+                return new_instances;
+            }();
         }
-#endif
-        _alloc_size = new_size_i;
-        _instances = std::make_unique<InstanceData[]>(_alloc_size);
+
         _needs_pointing = true;
+    }
+
+    size_t InstanceVBO::CalculateResizeMultiplier() const {
+        float resize_count = static_cast<float>(_resize_count);
+        return static_cast<size_t>(std::pow(STEP, resize_count));
+    }
+    size_t InstanceVBO::CalculateRequiredByteCount() const {
+        return _instance_count * sizeof(InstanceData);
+    }
+    size_t InstanceVBO::CalculateAllocationByteCount() const {
+        return CalculateAllocationCapacity() * sizeof(InstanceData);
+    }
+    size_t InstanceVBO::CalculateAllocationCapacity() const {
+        return START_INSTANCE_COUNT * CalculateResizeMultiplier();
     }
 
 
@@ -1110,9 +1161,6 @@ namespace Magdalene {
                 return;
             }
 
-            if (instance_vbo->NeedsPointing()) {
-                instance_vbo->Point(render_context, base_handles);
-            }
             if (base_handles->NeedsPointing()) {
                 base_handles->Point(render_context, base_handles);
             }
@@ -1626,9 +1674,15 @@ namespace Magdalene {
                         iter.second.transparent_base_handles.get()
                     );
                 }();
+
+                auto& render_context = iter.first;
                 size_t instance_count = instance_vbo->UploadInstances(base_handles);
+
+                if (instance_vbo->NeedsPointing()) {
+                    instance_vbo->Point(render_context, base_handles);
+                }
+
                 if (instance_count) {
-                    auto& render_context = iter.first;
                     instance_vbo->SendDrawCommands(
                         opacity_mode,
                         base_handles,
@@ -1650,6 +1704,12 @@ namespace Magdalene {
                         iter.second.opaque_base_handles.get()
                     );
                 }();
+
+                auto& render_context = iter.first;
+                if (instance_vbo->NeedsPointing()) {
+                    instance_vbo->Point(render_context, base_handles);
+                }
+
                 size_t instance_count = instance_vbo->UploadInstances(base_handles);
                 if (instance_count) {
                     auto& render_context = iter.first;

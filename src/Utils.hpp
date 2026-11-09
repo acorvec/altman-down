@@ -96,6 +96,19 @@ namespace Magdalene {
         void DeleteVBO(GLuint handle);
         void DeleteEBO(GLuint handle);
     }
+    namespace Memory {
+        template <typename T>
+        void* AdvancePtr(T* ptr, size_t bytes) noexcept {
+            auto byte_ptr = reinterpret_cast<std::byte*>(ptr);
+            return static_cast<void*>(byte_ptr + bytes);
+        }
+
+        template <typename T>
+        const void* AdvancePtr(const T* ptr, size_t bytes) noexcept {
+            auto byte_ptr = reinterpret_cast<const std::byte*>(ptr);
+            return static_cast<const void*>(byte_ptr + bytes);
+        }
+    }
 
     bool Found(const auto& container, const auto& search) {
         return search != container.cend();

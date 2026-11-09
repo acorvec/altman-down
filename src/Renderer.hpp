@@ -117,18 +117,23 @@ namespace Magdalene {
         );
 
     private:
-        static constexpr size_t START_ALLOCATION_SIZE = 0x100;
+        static constexpr size_t START_INSTANCE_COUNT = 0x100;
         static constexpr size_t ALLOCATION_ALIGNMENT = 64;
         static constexpr float STEP = 2;
 
         void Reallocate();
 
+        size_t CalculateResizeMultiplier() const;
+        size_t CalculateRequiredByteCount() const;
+        size_t CalculateAllocationByteCount() const;
+        size_t CalculateAllocationCapacity() const;
+
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action = {};
         std::function<void(const std::vector<Surface*>&)> _bind_textures = {};
         unique_ptr<InstanceData[]> _instances = nullptr;
+        size_t _resize_count = 0;
         size_t _instance_count = 0;
-        size_t _alloc_size = START_ALLOCATION_SIZE;
         GLuint _handle = OpenGLUtils::GetUnsetHandleValue();
         bool _needs_pointing = true;
         bool _has_run_cleanup = false;
