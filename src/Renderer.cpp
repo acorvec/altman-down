@@ -5,10 +5,10 @@
 namespace Magdalene {
     void ShaderProgram::CleanUp(const std::function<void(const Functions::Void&)>& run_gl_action) {
         run_gl_action([&]() {
-            glDetachShader(program, vertex);
+            glDetachShader(handle, vertex);
         });
         run_gl_action([&]() {
-            glDetachShader(program, fragment);
+            glDetachShader(handle, fragment);
         });
         run_gl_action([&]() {
             glDeleteShader(vertex);
@@ -17,10 +17,10 @@ namespace Magdalene {
             glDeleteShader(fragment);
         });
         run_gl_action([&]() {
-            glDeleteProgram(program);
+            glDeleteProgram(handle);
         });
 
-        program = OpenGLUtils::GetUnsetHandleValue();
+        handle = OpenGLUtils::GetUnsetHandleValue();
         vertex = OpenGLUtils::GetUnsetHandleValue();
         fragment = OpenGLUtils::GetUnsetHandleValue();
     }
@@ -35,11 +35,11 @@ namespace Magdalene {
 
     }
 
-    GLuint ShaderManager::GetShaderProgram(size_t id) {
+    ShaderProgram* ShaderManager::GetShaderProgram(size_t id) {
         if (_programs.contains(id)) {
-            return _programs.at(id).program;
+            return &_programs.at(id);
         }
-        return OpenGLUtils::GetUnsetHandleValue();
+        return nullptr;
     }
 
     void ShaderManager::CleanUp() {
@@ -59,7 +59,7 @@ namespace Magdalene {
         Math::Vector2f value
     ) {
         auto program = GetShaderProgram(id);
-        if (OpenGLUtils::HandleIsUnset(program)) {
+        if (!program) {
             string message = std::format(
                 "unable to set \"{}\" uniform of shader ID {}. "
                 "this shader ID has not been created yet.",
@@ -71,11 +71,11 @@ namespace Magdalene {
         }
 
         _run_gl_action([&]() {
-            glUseProgram(program);
+            glUseProgram(program->handle);
         });
         GLint location = 0;
         _run_gl_action([&]() {
-            location = glGetUniformLocation(program, uniform_name.c_str());
+            location = glGetUniformLocation(program->handle, uniform_name.c_str());
         });
         if (location < 0) {
             string message = std::format(
@@ -99,7 +99,7 @@ namespace Magdalene {
         Math::Size2i value
     ) {
         auto program = GetShaderProgram(id);
-        if (OpenGLUtils::HandleIsUnset(program)) {
+        if (!program) {
             string message = std::format(
                 "unable to set \"{}\" uniform of shader ID {}. "
                 "this shader ID has not been created yet.",
@@ -111,11 +111,11 @@ namespace Magdalene {
         }
 
         _run_gl_action([&]() {
-            glUseProgram(program);
+            glUseProgram(program->handle);
         });
         GLint location = 0;
         _run_gl_action([&]() {
-            location = glGetUniformLocation(program, uniform_name.c_str());
+            location = glGetUniformLocation(program->handle, uniform_name.c_str());
         });
         if (location < 0) {
             string message = std::format(
@@ -139,7 +139,7 @@ namespace Magdalene {
         float value
     ) {
         auto program = GetShaderProgram(id);
-        if (OpenGLUtils::HandleIsUnset(program)) {
+        if (!program) {
             string message = std::format(
                 "unable to set \"{}\" uniform of shader ID {}. "
                 "this shader ID has not been created yet.",
@@ -151,11 +151,11 @@ namespace Magdalene {
         }
 
         _run_gl_action([&]() {
-            glUseProgram(program);
+            glUseProgram(program->handle);
         });
         GLint location = 0;
         _run_gl_action([&]() {
-            location = glGetUniformLocation(program, uniform_name.c_str());
+            location = glGetUniformLocation(program->handle, uniform_name.c_str());
         });
         if (location < 0) {
             string message = std::format(
@@ -179,7 +179,7 @@ namespace Magdalene {
         const glm::mat4& value
     ) {
         auto program = GetShaderProgram(id);
-        if (OpenGLUtils::HandleIsUnset(program)) {
+        if (!program) {
             string message = std::format(
                 "unable to set \"{}\" uniform of shader ID {}. "
                 "this shader ID has not been created yet.",
@@ -191,11 +191,11 @@ namespace Magdalene {
         }
 
         _run_gl_action([&]() {
-            glUseProgram(program);
+            glUseProgram(program->handle);
         });
         GLint location = 0;
         _run_gl_action([&]() {
-            location = glGetUniformLocation(program, uniform_name.c_str());
+            location = glGetUniformLocation(program->handle, uniform_name.c_str());
         });
         if (location < 0) {
             string message = std::format(
@@ -385,7 +385,7 @@ namespace Magdalene {
     RenderContext::RenderContext(
         OpacityMode opacity_mode,
         const std::vector<ReferentialSurface*>& surfaces,
-        GLuint shader_program
+        ShaderProgram* shader_program
     ) :
         opacity_mode(opacity_mode),
         shader_program(shader_program)
@@ -1135,7 +1135,16 @@ namespace Magdalene {
             instance_vbo->QueueInstance(instance_data);
         };
 
-        GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
+        auto shader_program = _shader_manager->GetShaderProgram(shader_program_id);
+        if (!shader_program) {
+            auto message = std::format(
+                "Unable to draw service: there is no shader program with id {}.",
+                shader_program_id
+            );
+            _logger->LogWarning(message);
+            return;
+        }
+
         auto render_context = RenderContext(
             opacity_mode,
             surfaces,
@@ -1359,7 +1368,7 @@ namespace Magdalene {
                     instance_vbo->SendDrawCommands(
                         opacity_mode,
                         base_handles,
-                        render_context.shader_program,
+                        render_context.shader_program->handle,
                         render_context.main_surfaces
                     );
                 }
@@ -1389,7 +1398,7 @@ namespace Magdalene {
                     instance_vbo->SendDrawCommands(
                         opacity_mode,
                         base_handles,
-                        render_context.shader_program,
+                        render_context.shader_program->handle,
                         render_context.main_surfaces
                     );
                 }

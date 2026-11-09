@@ -38,7 +38,7 @@ namespace Magdalene {
 
     struct ShaderProgram {
         GLuint vertex, fragment;
-        GLuint program;
+        GLuint handle;
 
         void CleanUp(const std::function<void(const Functions::Void&)>& run_gl_action);
     };
@@ -54,7 +54,7 @@ namespace Magdalene {
             const string& vertex_code,
             const string& fragment_code
         );
-        GLuint GetShaderProgram(size_t id);
+        ShaderProgram* GetShaderProgram(size_t id);
         void CleanUp();
 
         void SetVector2fUniform(size_t id, string uniform_name, Math::Vector2f value);
@@ -76,12 +76,12 @@ namespace Magdalene {
         RenderContext(
             OpacityMode opacity_mode,
             const std::vector<ReferentialSurface*>& surfaces,
-            GLuint shader_program
+            ShaderProgram* shader_program
         );
 
         OpacityMode opacity_mode = OpacityMode::Invalid;
         std::vector<Surface*> main_surfaces = {};
-        GLuint shader_program = 0;
+        ShaderProgram* shader_program = nullptr;
 
         bool operator==(const RenderContext& other) const;
     };
@@ -180,7 +180,8 @@ namespace std {
         size_t operator()(const Magdalene::RenderContext& render_context) const noexcept {
             auto result = std::hash<Magdalene::OpacityMode>{}(render_context.opacity_mode);
             {
-            auto other_hash = std::hash<GLuint>{}(render_context.shader_program);
+            using ShaderProgram = Magdalene::ShaderProgram;
+            auto other_hash = std::hash<ShaderProgram*>{}(render_context.shader_program);
             result = CombineHash(result, other_hash);
             }
             for (auto surface: render_context.main_surfaces) {
