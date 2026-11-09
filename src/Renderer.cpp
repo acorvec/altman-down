@@ -448,7 +448,7 @@ namespace Magdalene {
             );
         });
 
-        _instances = AllocateBuffer(_alloc_size);
+        _instances = std::make_unique<InstanceData[]>(_alloc_size);
     }
 
     InstanceVBO::~InstanceVBO() {
@@ -685,13 +685,8 @@ namespace Magdalene {
         }
 #endif
         _alloc_size = new_size_i;
-        _instances = AllocateBuffer(_alloc_size);
+        _instances = std::make_unique<InstanceData[]>(_alloc_size);
         _needs_pointing = true;
-    }
-    AlignedInstanceBuffer InstanceVBO::AllocateBuffer(size_t instance_count) {
-        size_t total_bytes = instance_count * sizeof(InstanceData);
-        void* raw_ptr = std::aligned_alloc(ALLOCATION_ALIGNMENT, total_bytes);
-        return AlignedInstanceBuffer(static_cast<InstanceData*>(raw_ptr));
     }
 
 
@@ -1301,6 +1296,7 @@ namespace Magdalene {
 
     void Renderer::RunGLAction(const Functions::Void& action) {
         action();
+#if COMPILE_CONFIG_DEBUG
         const GLenum err = glGetError();
         if (err != GL_NO_ERROR) {
             string message = std::format(
@@ -1309,6 +1305,7 @@ namespace Magdalene {
             );
             _logger->LogError(message);
         }
+#endif
     }
 
     std::vector<Vertex> Renderer::CalculateVertices(

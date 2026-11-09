@@ -90,13 +90,6 @@ namespace Magdalene {
 
     struct BaseHandles;
 
-    struct AlignedDeleter {
-        void operator()(void* ptr) {
-            std::free(ptr);
-        }
-    };
-    using AlignedInstanceBuffer = std::unique_ptr<InstanceData[], AlignedDeleter>;
-
     struct InstanceVBO {
         InstanceVBO(
             ILogger* logger,
@@ -129,12 +122,11 @@ namespace Magdalene {
         static constexpr float STEP = 2;
 
         void Reallocate();
-        static AlignedInstanceBuffer AllocateBuffer(size_t instance_count);
 
         ILogger* _logger = nullptr;
         std::function<void(const Functions::Void&)> _run_gl_action = {};
         std::function<void(const std::vector<Surface*>&)> _bind_textures = {};
-        AlignedInstanceBuffer _instances = nullptr;
+        unique_ptr<InstanceData[]> _instances = nullptr;
         size_t _instance_count = 0;
         size_t _alloc_size = START_ALLOCATION_SIZE;
         GLuint _handle = OpenGLUtils::GetUnsetHandleValue();
