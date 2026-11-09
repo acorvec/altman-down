@@ -3,14 +3,6 @@
 #include <glm/gtc/type_ptr.hpp>
 
 namespace Magdalene {
-    Vertex Vertex::GetWithPosition(Math::Vector2f position) const {
-        auto result = *this;
-        result.x = position.x;
-        result.y = position.y;
-        return result;
-    }
-
-
     void ShaderProgram::CleanUp(const std::function<void(const Functions::Void&)>& run_gl_action) {
         run_gl_action([&]() {
             glDetachShader(program, vertex);
@@ -945,10 +937,6 @@ namespace Magdalene {
         return &_map;
     }
     InstanceHandles* RenderContextManager::Fetch(const RenderContext& render_context) {
-        if constexpr (!ENABLED) {
-            return nullptr;
-        }
-
         {
         auto search = _map.find(render_context);
         if (Found(_map, search)) {
@@ -1147,38 +1135,6 @@ namespace Magdalene {
             instance_vbo->QueueInstance(instance_data);
         };
 
-        auto draw_without_instancing = [&](const RenderContext& render_context) {
-            auto vertices = CalculateVertices(
-                destination,
-                uv_coords,
-                z_axis,
-                alpha,
-                secondary_alpha,
-                rotation
-            );
-
-            SurfaceHandles new_handles;
-            auto main_surface = first_surface->GetMainSurface();
-            auto old_handles = main_surface->GetHandles();
-            if (old_handles) {
-                new_handles = *old_handles;
-            }
-            else {
-                CreateSurfaceVAO(new_handles);
-                CreateSurfaceVBO(new_handles, vertices);
-                CreateSurfaceEBO(new_handles);
-
-                PointSurfaceVAOs(new_handles);
-                main_surface->SetHandles(new_handles);
-            }
-            UpdateSurfaceVertices(new_handles, vertices);
-            SendSurfaceDrawCommands(
-                surfaces,
-                render_context.opacity_mode,
-                render_context.shader_program
-            );
-        };
-
         GLuint shader_program = _shader_manager->GetShaderProgram(shader_program_id);
         auto render_context = RenderContext(
             opacity_mode,
@@ -1191,7 +1147,11 @@ namespace Magdalene {
             draw_with_instancing(render_context, instance_handles);
         }
         else {
-            draw_without_instancing(render_context);
+            string message = {
+                "Unable to draw surface: "
+                "RenderContextManager::Fetch() returned nullptr."
+            };
+            _logger->LogWarning(message);
         }
     }
 
@@ -1336,44 +1296,6 @@ namespace Magdalene {
 #endif
     }
 
-    std::vector<Vertex> Renderer::CalculateVertices(
-        Math::Rect2f destination,
-        Math::Rect2f uv_coordinates,
-        float z_axis,
-        float alpha,
-        float secondary_alpha,
-        float rotation
-    ) {
-        const auto& dest = destination;
-        const auto& uv = uv_coordinates;
-        constexpr float HALF = 1 / 2.0f;
-
-        const float r = 1, g = 1, b = 1, a = alpha;
-
-        std::vector<Vertex> result = {};
-        result.reserve(4);
-
-        std::array<float, 2> additional_data = {};
-
-        const Vertex negneg = {
-            -HALF, -HALF,
-            dest.left_x + (dest.w / 2.0f),
-            dest.top_y + (dest.h / 2.0f),
-            z_axis,
-            dest.w, dest.h,
-            uv.left_x, uv.top_y, uv.w, uv.h,
-            r, g, b, a,
-            rotation,
-            additional_data
-        };
-        result.push_back(negneg);
-        result.push_back(negneg.GetWithPosition({ HALF, -HALF }));
-        result.push_back(negneg.GetWithPosition({ HALF, HALF }));
-        result.push_back(negneg.GetWithPosition({ -HALF, HALF }));
-
-        return result;
-    }
-
     InstanceData Renderer::CalculateInstanceData(
         Math::Rect2f destination,
         Math::Rect2f uv_coordinates,
@@ -1412,235 +1334,6 @@ namespace Magdalene {
                 glBindTexture(GL_TEXTURE_2D, texture);
             });
         }
-    }
-
-    void Renderer::CreateSurfaceVAO(SurfaceHandles& handles) {
-        GLuint& handle = handles.vao;
-        RunGLAction([&]() {
-            glGenVertexArrays(1, &handle);
-        });
-        RunGLAction([&]() {
-            glBindVertexArray(handle);
-        });
-    }
-
-    void Renderer::CreateSurfaceVBO(
-        SurfaceHandles& handles,
-        const std::vector<Vertex>& vertices
-    ) {
-        GLuint& handle = handles.vbo;
-        RunGLAction([&]() {
-            glGenBuffers(1, &handle);
-        });
-        RunGLAction([&]() {
-            glBindBuffer(GL_ARRAY_BUFFER, handle);
-        });
-        RunGLAction([&]() {
-            glBufferData(
-                GL_ARRAY_BUFFER,
-                vertices.size() * sizeof(Vertex),
-                static_cast<const void*>(vertices.data()),
-                GL_DYNAMIC_DRAW
-            );
-        });
-    }
-
-    void Renderer::CreateSurfaceEBO(SurfaceHandles& handles) {
-        GLuint& handle = handles.ebo;
-        RunGLAction([&]() {
-            glBindVertexArray(handles.vao);
-        });
-        RunGLAction([&]() {
-            glGenBuffers(1, &handle);
-        });
-        RunGLAction([&]() {
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, handle);
-        });
-        RunGLAction([&]() {
-            glBufferData(
-                GL_ELEMENT_ARRAY_BUFFER,
-                INDICES.size() * sizeof(INDICES[0]),
-                (void*)INDICES.data(),
-                GL_DYNAMIC_DRAW
-            );
-        });
-    }
-
-    void Renderer::UpdateSurfaceVertices(
-        const SurfaceHandles& handles,
-        const std::vector<Vertex>& vertices
-    ) {
-        RunGLAction([&]() {
-            glBindBuffer(GL_ARRAY_BUFFER, handles.vbo);
-        });
-        RunGLAction([&]() {
-            glBufferData(
-                GL_ARRAY_BUFFER,
-                vertices.size() * sizeof(vertices[0]),
-                nullptr,
-                GL_DYNAMIC_DRAW
-            );
-        });
-        RunGLAction([&]() {
-            glBufferSubData(
-                GL_ARRAY_BUFFER, 0,
-                vertices.size() * sizeof(vertices[0]),
-                (Vertex*)vertices.data()
-            );
-        });
-    }
-
-    void Renderer::PointSurfaceVAOs(const SurfaceHandles& handles) {
-        RunGLAction([&]() {
-            glBindVertexArray(handles.vao);
-        });
-
-        GLuint nextIndex = 0;
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                2,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, x)
-            );
-        });
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                3,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, ox)
-            );
-        });
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                2,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, w)
-            );
-        });
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                4,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, ux)
-            );
-        });
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                4,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, r)
-            );
-        });
-        RunGLAction([&]() {
-            glVertexAttribPointer(
-                nextIndex++,
-                1,
-                GL_FLOAT,
-                GL_FALSE,
-                sizeof(Vertex),
-                (void*)offsetof(Vertex, rotation)
-            );
-        });
-
-        for (GLuint index = 0; index < nextIndex; index++) {
-            RunGLAction([&]() {
-                glEnableVertexAttribArray(index);
-            });
-        }
-
-        RunGLAction([]() {
-            glBindVertexArray(0);
-        });
-        RunGLAction([]() {
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-        });
-    }
-
-    void Renderer::SendSurfaceDrawCommands(
-        const std::vector<ReferentialSurface*>& surfaces,
-        OpacityMode opacity_mode,
-        GLuint shader_program
-    ) {
-        if (surfaces.size() == 0) {
-            string message = {
-                "draw commands cannot be sent without at least one surface."
-            };
-            _logger->LogError(message);
-            return;
-        }
-
-        auto first_surface = surfaces.at(0);
-        auto main_surface = first_surface->GetMainSurface();
-
-        auto handles = main_surface->GetHandles();
-        if (!handles) {
-            string message = {
-                "unable to get a surface's handles "
-                "during Renderer::SendSurfaceDrawCommands."
-            };
-            _logger->LogError(message);
-            return;
-        }
-
-        if (opacity_mode == OpacityMode::Transparent) {
-            // StartDrawingTransparents();
-        }
-        else if (opacity_mode == OpacityMode::Opaque) {
-            // StartDrawingOpaques();
-        }
-        else {
-            string message = {
-                "Unable to draw surface: "
-                "Invalid enum value for OpacityMode argument."
-            };
-            _logger->LogWarning(message);
-            return;
-        }
-
-        RunGLAction([&]() {
-            glBindVertexArray(handles->vao);
-        });
-        RunGLAction([&]() {
-            glBindBuffer(GL_ARRAY_BUFFER, handles->vbo);
-        });
-        RunGLAction([&]() {
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, handles->ebo);
-        });
-
-        RunGLAction([&]() {
-            glUseProgram(shader_program);
-        });
-
-        auto main_surfaces = GraphicsUtils::RemoveDuplicateMainSurfaces(surfaces);
-        BindTextures(main_surfaces);
-
-        RunGLAction([&]() {
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-        });
-        RunGLAction([]() {
-            glBindVertexArray(0);
-        });
-        RunGLAction([]() {
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-        });
-        RunGLAction([]() {
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-        });
     }
 
     void Renderer::SendInstancedDrawCommands(OpacityMode opacity_mode) {

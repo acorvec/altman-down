@@ -8,14 +8,6 @@
 namespace Magdalene {
     struct Renderer;
 
-    struct SurfaceHandles {
-        GLuint vao = OpenGLUtils::GetUnsetHandleValue();
-        GLuint vbo = OpenGLUtils::GetUnsetHandleValue();
-        GLuint ebo = OpenGLUtils::GetUnsetHandleValue();
-
-        void CleanUp(Renderer* renderer);
-    };
-
     struct Surface {
         Surface(Math::Size2i size, Renderer* renderer, ILogger* logger);
         Surface(
@@ -47,7 +39,6 @@ namespace Magdalene {
         void MakeBlack();
         void MakeTransparent();
         void SetPixel(Math::Vector2i position, Math::Colour4i colour);
-        void SetHandles(const SurfaceHandles& value);
         void FillWithColour(Math::Colour4i colour);
 
         unique_ptr<Surface> GenerateCroppedSurface(Math::Rect2i crop) const;
@@ -60,7 +51,6 @@ namespace Magdalene {
 
         const Math::Colour4i* GetPixels() const;
         Math::Size2i GetSize() const;
-        optional<SurfaceHandles> GetHandles() const;
         GLuint GetTexture();
         Math::Colour4i GetPixel(Math::Vector2i position) const;
 
@@ -74,7 +64,6 @@ namespace Magdalene {
         ILogger* _logger;
         unique_ptr<Math::Colour4i[]> _pixels;
         Math::Size2i _size;
-        optional<SurfaceHandles> _handles = std::nullopt;
         GLuint _texture = OpenGLUtils::GetUnsetHandleValue();
         bool _creation_failed = false;
         bool _is_permanently_unpacked = false;

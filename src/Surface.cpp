@@ -2,22 +2,6 @@
 #include "Renderer.hpp"
 
 namespace Magdalene {
-    void SurfaceHandles::CleanUp(Renderer* renderer) {
-        if (OpenGLUtils::HandleIsSet(vao)) {
-            renderer->DeleteVAO(vao);
-            vao = OpenGLUtils::GetUnsetHandleValue();
-        }
-        if (OpenGLUtils::HandleIsSet(vbo)) {
-            renderer->DeleteVBO(vbo);
-            vbo = OpenGLUtils::GetUnsetHandleValue();
-        }
-        if (OpenGLUtils::HandleIsSet(ebo)) {
-            renderer->DeleteVBO(ebo);
-            ebo = OpenGLUtils::GetUnsetHandleValue();
-        }
-    }
-
-
     Surface::Surface(
         const string& image_path,
         Renderer* renderer,
@@ -37,9 +21,6 @@ namespace Magdalene {
 
     Surface::~Surface() {
         DestroyTextureIfNeeded();
-        if (_handles) {
-            _handles->CleanUp(_renderer);
-        }
     }
 
     void Surface::DestroyTextureIfNeeded() {
@@ -50,20 +31,12 @@ namespace Magdalene {
         }
     }
 
-    void Surface::SetHandles(const SurfaceHandles& value) {
-        _handles = value;
-    }
-
     bool Surface::CreationFailed() const {
         return _creation_failed;
     }
 
     Math::Size2i Surface::GetSize() const {
         return _size;
-    }
-
-    optional<SurfaceHandles> Surface::GetHandles() const {
-        return _handles;
     }
 
     GLuint Surface::GetTexture() {

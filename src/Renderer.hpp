@@ -17,19 +17,6 @@ namespace Magdalene {
         Opaque
     };
 
-    struct alignas(64) Vertex {
-        float x, y;
-        float ox, oy, oz;
-        float w, h;
-        float ux, uy, uw, uh;
-        float r, g, b, a;
-        float rotation;
-        std::array<float, 2> additional_data;
-        std::array<float, (128 - 72) / sizeof(float)> padding;
-
-        Vertex GetWithPosition(Math::Vector2f position) const;
-    };
-
     struct OriginalInstanceData {
         float ox, oy, oz;
         float w, h;
@@ -39,7 +26,7 @@ namespace Magdalene {
 
     using AdditionalInstanceData = std::array<
         float,
-        (128 - sizeof(OriginalInstanceData)) / sizeof(float)
+        (64 - sizeof(OriginalInstanceData)) / sizeof(float)
     >;
 
     struct alignas(64) InstanceData {
@@ -313,14 +300,6 @@ namespace Magdalene {
             return result;
         }
 
-        std::vector<Vertex> CalculateVertices(
-            Math::Rect2f destination,
-            Math::Rect2f uv_coordinates,
-            float z_axis,
-            float alpha,
-            float secondary_alpha,
-            float rotation
-        );
         InstanceData CalculateInstanceData(
             Math::Rect2f destination,
             Math::Rect2f uv_coordinates,
@@ -330,23 +309,6 @@ namespace Magdalene {
             float rotation
         );
         void BindTextures(const std::vector<Surface*>& surfaces);
-
-        void CreateSurfaceVAO(SurfaceHandles& handles);
-        void CreateSurfaceVBO(
-            SurfaceHandles& handles,
-            const std::vector<Vertex>& vertices
-        );
-        void CreateSurfaceEBO(SurfaceHandles& handles);
-        void UpdateSurfaceVertices(
-            const SurfaceHandles& handles,
-            const std::vector<Vertex>& vertices
-        );
-        void PointSurfaceVAOs(const SurfaceHandles& handles);
-        void SendSurfaceDrawCommands(
-            const std::vector<ReferentialSurface*>& surfaces,
-            OpacityMode opacity_mode,
-            GLuint shader_program
-        );
 
         void SendInstancedDrawCommands(OpacityMode opacity_mode);
         void SendInstancedDrawCommands(
