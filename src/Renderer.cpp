@@ -935,10 +935,8 @@ namespace Magdalene {
         }
 
         for (auto& iter : _map) {
-            iter.second.transparent_base_handles->CleanUp();
-            iter.second.opaque_base_handles->CleanUp();
-            iter.second.transparent_instance_vbo->CleanUp();
-            iter.second.opaque_instance_vbo->CleanUp();
+            iter.second.base_handles->CleanUp();
+            iter.second.instance_vbo->CleanUp();
         }
 
         _has_run_cleanup = true;
@@ -966,13 +964,6 @@ namespace Magdalene {
                       std::vector<float>(Renderer::VERTICES.cbegin(), Renderer::VERTICES.cend()),
                       std::vector<GLuint>(Renderer::INDICES.cbegin(), Renderer::INDICES.cend())
                 ),
-                std::make_unique<BaseHandles>(
-                      _logger,
-                    _run_gl_action,
-                    std::vector<float>(Renderer::VERTICES.cbegin(), Renderer::VERTICES.cend()),
-                    std::vector<GLuint>(Renderer::INDICES.cbegin(), Renderer::INDICES.cend())
-                ),
-                std::make_unique<InstanceVBO>(_logger, _run_gl_action, _bind_textures),
                 std::make_unique<InstanceVBO>(_logger, _run_gl_action, _bind_textures)
             }
         });
@@ -1136,21 +1127,10 @@ namespace Magdalene {
             );
 
             auto [instance_vbo, base_handles] = [&, this]() {
-                if (opacity_mode == OpacityMode::Transparent) {
-                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
-                        instance_handles->transparent_instance_vbo.get(),
-                        instance_handles->transparent_base_handles.get()
-                    );
-                }
-                else if (opacity_mode == OpacityMode::Opaque) {
-                    return std::make_tuple<InstanceVBO*, BaseHandles*>(
-                        instance_handles->opaque_instance_vbo.get(),
-                        instance_handles->opaque_base_handles.get()
-                    );
-                }
-                else {
-                    return std::make_tuple<InstanceVBO*, BaseHandles*>(nullptr, nullptr);
-                }
+                return std::make_tuple<InstanceVBO*, BaseHandles*>(
+                    instance_handles->instance_vbo.get(),
+                    instance_handles->base_handles.get()
+                );
             }();
             if (!instance_vbo || !base_handles) {
                 string message = {
@@ -1670,8 +1650,8 @@ namespace Magdalene {
             for (auto& iter : *map) {
                 auto [instance_vbo, base_handles] = [&]() {
                     return std::make_tuple<InstanceVBO*, BaseHandles*>(
-                        iter.second.transparent_instance_vbo.get(),
-                        iter.second.transparent_base_handles.get()
+                        iter.second.instance_vbo.get(),
+                        iter.second.base_handles.get()
                     );
                 }();
 
@@ -1700,8 +1680,8 @@ namespace Magdalene {
             for (auto& iter : *map) {
                 auto [instance_vbo, base_handles] = [&]() {
                     return std::make_tuple<InstanceVBO*, BaseHandles*>(
-                        iter.second.opaque_instance_vbo.get(),
-                        iter.second.opaque_base_handles.get()
+                        iter.second.instance_vbo.get(),
+                        iter.second.base_handles.get()
                     );
                 }();
 

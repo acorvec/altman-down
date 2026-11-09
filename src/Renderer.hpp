@@ -171,10 +171,8 @@ namespace Magdalene {
     };
 
     struct InstanceHandles {
-        unique_ptr<BaseHandles> opaque_base_handles;
-        unique_ptr<BaseHandles> transparent_base_handles;
-        unique_ptr<InstanceVBO> opaque_instance_vbo;
-        unique_ptr<InstanceVBO> transparent_instance_vbo;
+        unique_ptr<BaseHandles> base_handles;
+        unique_ptr<InstanceVBO> instance_vbo;
     };
 }
 
