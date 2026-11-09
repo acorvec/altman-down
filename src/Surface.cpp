@@ -20,7 +20,23 @@ namespace Magdalene {
     }
 
     Surface::~Surface() {
+        if (!_has_run_cleanup) {
+            string message = {
+                "Unable to verify that Surface::CleanUp() has been called before destruction. "
+                "Please clean up after yourself!"
+            };
+            _logger->LogWarning(message);
+        }
+    }
+
+    void Surface::CleanUp() {
+        if (_has_run_cleanup) {
+            _logger->LogWarning("Tried to run Surface::CleanUp() twice.");
+        }
+
         DestroyTextureIfNeeded();
+
+        _has_run_cleanup = true;
     }
 
     void Surface::DestroyTextureIfNeeded() {

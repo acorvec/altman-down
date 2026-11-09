@@ -27,6 +27,7 @@ namespace Magdalene {
 
         ~Surface();
 
+        void CleanUp();
         void MarkPermanentlyUnpacked();
         void DestroyTextureIfNeeded();
         // void DestroyHandlesIfNeeded();
@@ -68,6 +69,7 @@ namespace Magdalene {
         bool _creation_failed = false;
         bool _is_permanently_unpacked = false;
         bool _texture_regen_required = true;
+        bool _has_run_cleanup = false;
     };
 
     struct ReferentialSurface {

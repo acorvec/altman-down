@@ -86,7 +86,7 @@ int main() {
         }();
     }();
 
-    constexpr int INVERSE_ZOOM = 10;
+    constexpr int INVERSE_ZOOM = 7;
     constexpr int W = 20 * INVERSE_ZOOM, H = 20 * INVERSE_ZOOM;
     std::array<size_t, W * H> indices = {};
     for (int x = 0; x < W; x++) {
@@ -166,6 +166,7 @@ int main() {
         window.OnFrameEnd();
     }
 
+    battle_surface.CleanUp();
     renderer.OnProgramExit();
     window.OnProgramExit();
     return 0;
