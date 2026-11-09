@@ -28,9 +28,7 @@ namespace Magdalene {
         ~Surface();
 
         void CleanUp();
-        void MarkPermanentlyUnpacked();
         void DestroyTextureIfNeeded();
-        // void DestroyHandlesIfNeeded();
 
         void CopyPixelsFromSurface(Surface* other);
         void CopyPixelsFromSurface(Surface* other, Math::Vector2i position);
@@ -67,7 +65,6 @@ namespace Magdalene {
         Math::Size2i _size;
         GLuint _texture = OpenGLUtils::GetUnsetHandleValue();
         bool _creation_failed = false;
-        bool _is_permanently_unpacked = false;
         bool _texture_regen_required = true;
         bool _has_run_cleanup = false;
     };
