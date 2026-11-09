@@ -505,7 +505,7 @@ namespace Magdalene {
                 GL_FLOAT,
                 GL_FALSE,
                 sizeof(InstanceData),
-                (void*)offsetof(InstanceData, ox)
+                (void*)offsetof(OriginalInstanceData, ox)
             );
         });
         _run_gl_action([&]() {
@@ -515,7 +515,7 @@ namespace Magdalene {
                 GL_FLOAT,
                 GL_FALSE,
                 sizeof(InstanceData),
-                (void*)offsetof(InstanceData, w)
+                (void*)offsetof(OriginalInstanceData, w)
             );
         });
         _run_gl_action([&]() {
@@ -525,7 +525,7 @@ namespace Magdalene {
                 GL_FLOAT,
                 GL_FALSE,
                 sizeof(InstanceData),
-                (void*)offsetof(InstanceData, ux)
+                (void*)offsetof(OriginalInstanceData, ux)
             );
         });
         _run_gl_action([&]() {
@@ -535,7 +535,7 @@ namespace Magdalene {
                 GL_FLOAT,
                 GL_FALSE,
                 sizeof(InstanceData),
-                (void*)offsetof(InstanceData, r)
+                (void*)offsetof(OriginalInstanceData, r)
             );
         });
 
@@ -1388,7 +1388,7 @@ namespace Magdalene {
 
         const float r = 1, g = 1, b = 1, a = alpha;
 
-        std::array<float, 3> optional_data = {};
+        AdditionalInstanceData optional_data = {};
 
         return {
             dest.left_x + (dest.w / 2.0f),

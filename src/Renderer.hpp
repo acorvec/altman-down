@@ -30,13 +30,24 @@ namespace Magdalene {
         Vertex GetWithPosition(Math::Vector2f position) const;
     };
 
-    struct alignas(64) InstanceData {
+    struct OriginalInstanceData {
         float ox, oy, oz;
         float w, h;
         float ux, uy, uw, uh;
         float r, g, b, a;
-        std::array<float, (64 - 52) / sizeof(float)> additionalData;
     };
+
+    using AdditionalInstanceData = std::array<
+        float,
+        (128 - sizeof(OriginalInstanceData)) / sizeof(float)
+    >;
+
+    struct alignas(64) InstanceData {
+        OriginalInstanceData og;
+        AdditionalInstanceData additionalData;
+    };
+
+    static_assert(sizeof(InstanceData) % 64 == 0);
 
     struct ShaderProgram {
         GLuint vertex, fragment;
