@@ -1,15 +1,34 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(magdalene-game LANGUAGES C CXX)
+add_library(magdalene-engine STATIC
+    "${CMAKE_CURRENT_LIST_DIR}/src/Renderer.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Surface.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Utils.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Window.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Renderer.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Surface.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Utils.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/Window.hpp"
+)
+target_include_directories(magdalene-engine PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
+
+target_compile_definitions(magdalene-engine PRIVATE _DEBUG=1)
+target_compile_options(magdalene-engine PRIVATE -fno-strict-aliasing -fwrapv)
+target_compile_options(magdalene-engine PRIVATE -O0 -g)
+
+set_target_properties(magdalene-engine PROPERTIES
+  CXX_STANDARD 23
+  CXX_STANDARD_REQUIRED ON
+  CXX_EXTENSIONS OFF
+)
 
 message("${CMAKE_CURRENT_LIST_DIR}/src/")
 
-file(GLOB SOURCE_FILES "${CMAKE_CURRENT_LIST_DIR}/src/*.cpp")
-file(GLOB HEADER_FILES "${CMAKE_CURRENT_LIST_DIR}/src/*.hpp")
-list(APPEND SOURCE_FILES ${HEADER_FILES})
-# i fucking hate this library
-list(APPEND SOURCE_FILES "${CMAKE_CURRENT_LIST_DIR}/fuckglad/glad/src/gl.c")
-add_executable(${PROJECT_NAME} ${SOURCE_FILES})
+add_executable(${PROJECT_NAME} ${SOURCE_FILES}
+    "${CMAKE_CURRENT_LIST_DIR}/src/main.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/fuckglad/glad/src/gl.c"
+)
 
 include_directories("${CMAKE_CURRENT_LIST_DIR}/src")
 include_directories("${CMAKE_CURRENT_LIST_DIR}/fuckglad/glad/include")
@@ -24,23 +43,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   CXX_EXTENSIONS OFF
 )
 
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_compile_options(${PROJECT_NAME} PRIVATE
-        -fsanitize=memory,undefined
-        -fsanitize-recover=memory
-        -fno-omit-frame-pointer
-        -fsanitize=signed-integer-overflow
-        -fsanitize=unsigned-integer-overflow
-        -fsanitize=bounds
-        -fsanitize=null
-        -O0
-        -g
-    )
-    target_link_options(${PROJECT_NAME} PRIVATE
-        -fsanitize=memory,undefined
-        -fsanitize-recover=memory)
-    target_link_libraries(${PROJECT_NAME} PRIVATE ubsan)
-endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE magdalene-engine)
 
 include(FetchContent)
 include(ExternalProject)
@@ -67,13 +70,13 @@ find_package(SPNG REQUIRED)
 if (NOT spng_FOUND)
     message(FATAL_ERROR "spng not found.")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE spng::spng)
+target_link_libraries(magdalene-engine PRIVATE spng::spng)
 
 find_package(imgui REQUIRED)
 if (NOT imgui_FOUND)
     message(FATAL_ERROR "imgui not found.")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE imgui::imgui)
+target_link_libraries(magdalene-engine PRIVATE imgui::imgui)
 
 # fuck VIM for erasing these 5 lines for NO FUCKING REASON
 # fuck VIM. all my homies hate VIM
@@ -81,19 +84,13 @@ find_package(boost_process REQUIRED)
 if (NOT boost_process_FOUND)
     message(FATAL_ERROR "boost_process not found.")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE boost_process)
+target_link_libraries(magdalene-engine PRIVATE boost_process)
 
 find_package(boost_filesystem REQUIRED)
 if (NOT boost_filesystem_FOUND)
     message(FATAL_ERROR "boost_filesystem not found.")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE boost_filesystem)
-
-find_package(RapidJSON REQUIRED)
-if (NOT RapidJSON_FOUND)
-    message(FATAL_ERROR "rapidjson not found.")
-endif()
-include_directories(${RAPIDJSON_INCLUDE_DIRS})
+target_link_libraries(magdalene-engine PRIVATE boost_filesystem)
 
 find_package(glm REQUIRED)
 if (NOT glm_FOUND)
@@ -113,4 +110,4 @@ if (NOT TARGET glfw)
     set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(glfw)
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE glfw)
+target_link_libraries(magdalene-engine PRIVATE glfw)
