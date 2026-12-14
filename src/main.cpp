@@ -1,5 +1,6 @@
 #include "Window.hpp"
 #include "Renderer.hpp"
+#include "Player.hpp"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -25,7 +26,7 @@ namespace {
     std::unique_ptr<Magdalene::Renderer> renderer;
 
     std::unique_ptr<Magdalene::Surface> spritesheet;
-    std::unique_ptr<Magdalene::ReferentialSurface> test_altman;
+    std::unique_ptr<AltmanDown::Player> player;
 
     Magdalene::Math::Size2f CalculateCameraSize() {
         return { 8 * 16 / 9.0f / zoom, 8 / zoom };
@@ -87,7 +88,13 @@ namespace {
             logger.get()
         );
         Magdalene::Math::Rect2i crop = { 0, 0, 1024, 1024 };
-        test_altman = std::make_unique<Magdalene::ReferentialSurface>(spritesheet.get(), crop);
+        player = std::make_unique<AltmanDown::Player>(
+            spritesheet.get(),
+            &shader_program_id,
+            &view_rotation,
+            renderer.get(),
+            logger.get()
+        );
 
         return 0;
     }
@@ -138,15 +145,7 @@ namespace {
             -camera_size.w / 2.0f, -camera_size.h / 2.0f,
             camera_size.w, camera_size.h
         };
-        renderer->DrawSurface(
-            { test_altman.get() },
-            Magdalene::OpacityMode::Transparent,
-            shader_program_id,
-            { -0.5f, -0.5f, 1, 1 },
-            camera_bounds,
-            view_rotation,
-            0, 1, 1, 0
-        );
+        player->Draw(camera_bounds);
 
         renderer->EndRendering();
         window->OnFrameEnd();

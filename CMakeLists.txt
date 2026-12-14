@@ -5,6 +5,8 @@ project(magdalene-game LANGUAGES C CXX)
 add_subdirectory("../magdalene" "${CMAKE_BINARY_DIR}/magdalene")
 add_executable(${PROJECT_NAME} ${SOURCE_FILES}
     "${CMAKE_CURRENT_LIST_DIR}/src/main.cpp"
+    src/Player.hpp
+    src/Player.cpp
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE _DEBUG=1)
