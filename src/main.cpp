@@ -24,8 +24,15 @@ namespace {
     std::unique_ptr<Magdalene::Window> window;
     std::unique_ptr<Magdalene::Renderer> renderer;
 
+    std::unique_ptr<Magdalene::Surface> spritesheet;
+    std::unique_ptr<Magdalene::ReferentialSurface> test_altman;
+
     Magdalene::Math::Size2f CalculateCameraSize() {
         return { 8 * 16 / 9.0f / zoom, 8 / zoom };
+    }
+
+    std::string GetResourcePath(const std::string& end) {
+        return "../../" + end;
     }
 
     int Initialize() {
@@ -40,7 +47,8 @@ namespace {
             logger.get(),
             std::string(k_window_title),
             Magdalene::Math::Size2i{ 1600, 900 },
-            quit_function
+            quit_function,
+            4, 6
         );
         renderer = std::make_unique<Magdalene::Renderer>(window.get(), logger.get());
 
@@ -49,11 +57,11 @@ namespace {
 
         GLuint shader_program = [&]() -> GLuint {
             auto vertex_shader_code = Magdalene::Assets::LoadText(
-                "../../rsc/shaders/sprite.vert",
+                GetResourcePath("rsc/shaders/sprite.vert"),
                 logger.get()
             );
             auto fragment_shader_code = Magdalene::Assets::LoadText(
-                "../../rsc/shaders/sprite.frag",
+                GetResourcePath("rsc/shaders/sprite.frag"),
                 logger.get()
             );
             if (!vertex_shader_code) {
@@ -73,7 +81,19 @@ namespace {
             return 1;
         }
 
+        spritesheet = std::make_unique<Magdalene::Surface>(
+            GetResourcePath("rsc/png/sheet.png"),
+            renderer.get(),
+            logger.get()
+        );
+        Magdalene::Math::Rect2i crop = { 0, 0, 1024, 1024 };
+        test_altman = std::make_unique<Magdalene::ReferentialSurface>(spritesheet.get(), crop);
+
         return 0;
+    }
+
+    void Update() {
+        view_rotation += 3.14f / 20 / 60.0f;
     }
 
     void Draw() {
@@ -113,6 +133,21 @@ namespace {
             viewport_matrix
         );
 
+        Magdalene::Math::Size2f camera_size = CalculateCameraSize();
+        Magdalene::Math::Rect2f camera_bounds = {
+            -camera_size.w / 2.0f, -camera_size.h / 2.0f,
+            camera_size.w, camera_size.h
+        };
+        renderer->DrawSurface(
+            { test_altman.get() },
+            Magdalene::OpacityMode::Transparent,
+            shader_program_id,
+            { -0.5f, -0.5f, 1, 1 },
+            camera_bounds,
+            view_rotation,
+            0, 1, 1, 0
+        );
+
         renderer->EndRendering();
         window->OnFrameEnd();
     }
@@ -125,9 +160,11 @@ int main() {
     }
 
     while (is_running) {
+        Update();
         Draw();
     }
 
+    spritesheet->CleanUp();
     renderer->OnProgramExit();
     window->OnProgramExit();
     return 0;
