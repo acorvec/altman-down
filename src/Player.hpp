@@ -6,6 +6,19 @@
 #include "Renderer.hpp"
 
 namespace AltmanDown {
+    struct IPlayerController {
+        virtual void Update() = 0;
+        virtual Magdalene::Math::Vector2f GetAxis() const = 0;
+    };
+
+    struct PlayerKeyboardController : IPlayerController {
+        void Update() override;
+        Magdalene::Math::Vector2f GetAxis() const override;
+
+    private:
+        Magdalene::Math::Vector2f _raw_axis;
+    };
+
     struct Player {
         Player(
             Magdalene::Surface* spritesheet,
@@ -22,6 +35,7 @@ namespace AltmanDown {
         Magdalene::Math::Vector2f GetPosition() const;
 
     private:
+        IPlayerController* _controller;
         Magdalene::ReferentialSurface* _ref_surface;
         Magdalene::Math::Vector2f _position;
         const size_t* _shader_program_id;

@@ -100,7 +100,7 @@ namespace {
     }
 
     void Update() {
-        view_rotation += 3.14f / 20 / 60.0f;
+        player->Update();
     }
 
     void Draw() {
